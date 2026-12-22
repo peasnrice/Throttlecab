@@ -78,6 +78,21 @@ async function connect(){
       filters:[{ namePrefix:'LC' }],
       optionalServices:[SERVICE]
     });
+    await connectDevice(device);
+  }catch(e){
+    if (e.name === 'NotFoundError') return;          // closed the picker
+    toast(e.message || 'Couldn’t connect');
+    track('connect_failed', ['NetworkError', 'NotSupportedError', 'SecurityError', 'InvalidStateError', 'AbortError'].includes(e.name) ? e.name : 'Error');
+  }
+}
+
+const connecting = new Set();
+async function connectDevice(device, auto = false){
+  const open = engines.find(e => e.device === device);
+  if (open){ if (!auto) select(open); return; }
+  if (connecting.has(device)) return;
+  connecting.add(device); stopWaiting(device);
+  try{
     toast('Connecting to ' + fullName({ name:device.name || 'engine' }) + '…');
     const server = await device.gatt.connect();
     let ch = null, audio = null, notify = null, svcs = [];
@@ -91,8 +106,9 @@ async function connect(){
     if (!ch) throw new Error('This doesn’t look like a LionChief engine');
     const eng = new Engine(device.name || 'Engine', device, ch);
     eng.audio = audio;
-    device.addEventListener('gattserverdisconnected', () => onLost(eng));
-    engines.push(eng); select(eng);
+    device.addEventListener('gattserverdisconnected', () => onLost(eng), { once:true });
+    engines.push(eng);
+    if (auto && current) renderChips(); else select(eng);     // never switch away from a train being driven
     eng.send(frame(CMD.dir, 1)); eng.setSpeed(0); restoreSound(eng);
     if (notify){
       try{
@@ -105,10 +121,36 @@ async function connect(){
     toast('Connected ✓'); buzz(30); track('connect', eng.kind);
     keepAwake();
   }catch(e){
-    if (e.name === 'NotFoundError') return;          // closed the picker
-    toast(e.message || 'Couldn’t connect');
-    track('connect_failed', ['NetworkError', 'NotSupportedError', 'SecurityError', 'InvalidStateError', 'AbortError'].includes(e.name) ? e.name : 'Error');
-  }
+    try{ if (!engines.some(x => x.device === device)) device.gatt.disconnect(); }catch(_){}
+    throw e;
+  }finally{ connecting.delete(device); }
+}
+
+/* ---------- Connecting by itself ----------
+   Needs Chrome's "new permissions backend for Web Bluetooth" flag (see /faq#autoconnect).
+   Without it getDevices() doesn't exist and none of this runs. Trains picked once before are
+   watched for, and joined when they switch on. */
+const waiting = new Map();                 // device -> AbortController
+function stopWaiting(device){ waiting.get(device)?.abort(); waiting.delete(device); renderWaiting(); }
+function renderWaiting(){
+  const names = [...waiting.keys()].map(d => fullName({ name:d.name }));
+  $('waiting').textContent = names.length ? 'Waiting for ' + names.join(', ') + '…' : '';
+}
+async function waitFor(device, tries = 3){
+  if (!device.watchAdvertisements || waiting.has(device) || engines.some(e => e.device === device)) return;
+  const stop = new AbortController(); waiting.set(device, stop); renderWaiting();
+  device.addEventListener('advertisementreceived', async () => {
+    if (stop.signal.aborted) return;
+    try{ await connectDevice(device, true); }
+    catch(e){ console.warn('autoconnect', e); if (tries > 1) setTimeout(() => waitFor(device, tries - 1), 2000); }
+  }, { once:true, signal:stop.signal });
+  try{ await device.watchAdvertisements({ signal:stop.signal }); }
+  catch(e){ if (!stop.signal.aborted){ console.warn('autoconnect', e); stopWaiting(device); } }
+}
+async function autoConnect(){
+  if (!hasBt || !navigator.bluetooth.getDevices) return;
+  try{ (await navigator.bluetooth.getDevices()).filter(d => /^LC/.test(d.name || '')).forEach(d => waitFor(d)); }
+  catch(e){ console.warn('autoconnect', e); }
 }
 
 function demo(){
@@ -136,6 +178,7 @@ function onLost(eng){
   if (!engines.includes(eng)) return;
   engines = engines.filter(e => e !== eng);
   toast(fullName(eng) + ' disconnected');
+  if (navigator.bluetooth?.getDevices) waitFor(eng.device);     // dropped, not disconnected on purpose: rejoin when it's back
   select(engines[0] || null);
 }
 
@@ -433,3 +476,4 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   select(current);
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+autoConnect();

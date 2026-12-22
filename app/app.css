@@ -175,6 +175,8 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 
+.waiting{margin:18px 0 0;color:var(--muted)}
+.waiting:empty{display:none}
 .more{margin:24px 0 0}
 
 /* FAQ */
@@ -186,6 +188,13 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .page main b{color:var(--text)}
 .page .back{margin-top:28px}
 .page .primary{display:inline-block;text-decoration:none;color:var(--ink)}
+
+.page h3{font-size:16px;margin:20px 0 4px}
+.page ol{margin:0 0 14px;padding-left:24px;font-size:16px;line-height:1.6;color:#cfcac3}
+.page li{margin-bottom:10px;padding-left:4px}
+.page li b{color:var(--text)}
+.page code{display:block;margin-top:6px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--text);font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.issues{margin-top:40px}
 
 /* 404 */
 .lost{max-width:34rem;margin:0 auto;padding:22vh 22px}

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111110">
-<title>Known issues: Throttle</title>
-<meta name="description" content="Known issues in Throttle, the web controller for LionChief trains.">
+<title>Help and known issues: Throttle</title>
+<meta name="description" content="How to connect automatically, and known issues in Throttle, the web controller for LionChief trains.">
 <link rel="canonical" href="https://throttle-5t9.pages.dev/faq">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
@@ -14,11 +14,25 @@
 <div class="page">
   <header><a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32">Throttle</a></header>
   <main>
-    <h1 id="known-issues">Known issues</h1>
-    <h2>Crackling at the start of a sound</h2>
+    <h1>Help and known issues</h1>
+
+    <h2 id="autoconnect">How to connect automatically</h2>
+    <p>Chrome can remember your train, so Throttle connects by itself whenever the train is on. This uses an experimental Chrome setting, on a computer or Android.</p>
+    <ol>
+      <li>Copy this into Chrome’s address bar and press Enter:<code>chrome://flags/#enable-web-bluetooth-new-permissions-backend</code></li>
+      <li>Next to <b>Use the new permissions backend for Web Bluetooth</b>, choose <b>Enabled</b>.</li>
+      <li>Choose <b>Relaunch</b> at the bottom of the screen. Chrome closes and reopens.</li>
+      <li>Open Throttle, choose <b>Connect engine</b> and pick your train one more time.</li>
+    </ol>
+    <p>From then on, open Throttle and switch on your train. To stop it, set the same option back to <b>Default</b>.</p>
+
+    <section class="issues" id="known-issues">
+    <h2>Known issues</h2>
+    <h3>Crackling at the start of a sound</h3>
     <p>You may hear a short crackle or pop from the train when a sound starts. It seems to come from the engine’s speaker switching on. Throttle waits a moment and fades each sound in to soften it, but that doesn’t always get rid of it.</p>
-    <h2>Sounds are a little muffled</h2>
+    <h3>Sounds are a little muffled</h3>
     <p>The train’s speaker takes low-resolution audio, so recordings lose some of their crispness.</p>
+    </section>
 
     <h2>Found something else?</h2>
     <p><a href="https://github.com/peasnrice/throttle/issues">Report it on GitHub</a>. It helps to include your engine, your browser and what happened.</p>
