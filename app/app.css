@@ -190,7 +190,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .page .primary{display:inline-block;text-decoration:none;color:var(--ink)}
 
 .page h3{font-size:16px;margin:20px 0 4px}
-.page ol{margin:0 0 14px;padding-left:24px;font-size:16px;line-height:1.6;color:#cfcac3}
+.page ol,.page ul{margin:0 0 14px;padding-left:24px;font-size:16px;line-height:1.6;color:#cfcac3}
 .page li{margin-bottom:10px;padding-left:4px}
 .page li b{color:var(--text)}
 .page code{display:block;margin-top:6px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--text);font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}

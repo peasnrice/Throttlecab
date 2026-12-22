@@ -1,1 +1,1 @@
-{ "version": 1, "include": ["/", "/index.html", "/faq", "/stats", "/api/*"], "exclude": [] }
+{ "version": 1, "include": ["/", "/index.html", "/about", "/faq", "/stats", "/api/*"], "exclude": [] }

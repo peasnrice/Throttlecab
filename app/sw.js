@@ -1,5 +1,5 @@
 /* Network first, so updates show up straight away; the cache is only for offline use. */
-const C = 'throttle-v22';
+const C = 'throttle-v23';
 const FILES = ['./', 'app.css', 'app.js', 'sounds.js', 'preview.webp', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png',
   ...['crossing-bell', 'diesel-horn', 'steam-whistle', 'steam-locomotive', 'air-brakes', 'couplers', 'conductor', 'sleigh-bells'].map(n => `sounds/${n}.wav`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
