@@ -19,11 +19,13 @@ When a file is added to or removed from `app/`, update the list in `app/sw.js` a
 
 ## French
 
-`app/fr/` holds the French site. `app/fr/index.html` is made from `app/index.html`, so after changing that page run:
+`app/fr/` holds the French site. After changing anything visitors can read, run:
 
     node tools/make-french.mjs
 
-It stops if a phrase needs a new translation. Text shown by the scripts is translated in `app/fr/strings.js`. The French About and help pages are edited by hand.
+It rebuilds `app/fr/index.html` and lists anything that still needs translating. To run it before every commit, turn on the git hook once:
+
+    git config core.hooksPath tools/git-hooks
 
 ## Analytics
 
