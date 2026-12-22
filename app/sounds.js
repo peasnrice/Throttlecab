@@ -45,8 +45,19 @@ let session = null;        // { eng, stop, enc, seq, withResp, next, size, took,
    can drop the link when a bigger one is split up, so they start at 180 + the sequence byte.
    19 + 1 fits every Bluetooth link. */
 const SIZES = [240, 180, 120, 80, 40, 19];
-const dropped = new Map();                        // engine name -> size to use after a drop mid-sound, until the page is reloaded
-const firstSize = eng => dropped.get(eng.name) || (IOS || writeType(eng.audio) !== 'fast' ? 180 : CHUNK);
+/* The size that suits each engine is remembered in this browser, so a reload doesn't start again with
+   one that drops the link. A size that has played a whole sound takes two drops in a row to change,
+   since a single drop may only be the train going out of range. */
+let audioSizes = {};                              // engine name -> { size, worked, drops }
+try{ audioSizes = JSON.parse(localStorage.getItem('throttle-audio-sizes')) || {}; }catch(_){}
+function saveSize(eng, value){
+  audioSizes[eng.name] = value;
+  try{ localStorage.setItem('throttle-audio-sizes', JSON.stringify(audioSizes)); }catch(_){}
+}
+const firstSize = eng => {
+  const saved = audioSizes[eng.name]?.size;
+  return SIZES.includes(saved) ? saved : IOS || writeType(eng.audio) !== 'fast' ? 180 : CHUNK;
+};
 const describe = s => `packet ${s.seq}, ${s.size} bytes, ${s.withResp ? 'acknowledged' : writeType(s.eng.audio)}, last write ${Math.round(s.took)} ms, slowest ${Math.round(s.slowest)} ms`;
 
 // The link went while a sound was playing: use smaller packets next time. The failed write and the
@@ -54,9 +65,10 @@ const describe = s => `packet ${s.seq}, ${s.size} bytes, ${s.withResp ? 'acknowl
 function noteDrop(s){
   if (s.ended) return;
   s.ended = true;
-  const next = SIZES[Math.min(SIZES.indexOf(s.eng.chunk) + 1, SIZES.length - 1)];
-  dropped.set(s.eng.name, next);
-  log(`dropped during audio: ${describe(s)}. Next time: ${next}`);
+  const size = s.eng.chunk, known = audioSizes[s.eng.name], worked = known?.size === size && known.worked;
+  if (worked && !known.drops) saveSize(s.eng, { size, worked, drops:1 });
+  else saveSize(s.eng, { size:SIZES[Math.min(SIZES.indexOf(size) + 1, SIZES.length - 1)] });
+  log(`dropped during audio: ${describe(s)}. Next time: ${audioSizes[s.eng.name].size}`);
 }
 async function openStream(eng){
   if (session) session.stop = true;
@@ -80,7 +92,7 @@ async function openStream(eng){
 async function closeStream(s){
   if (!s.eng.demo){
     const e = s.eng;
-    if (e.device.gatt.connected){ s.ended = true; log(`audio end: ${describe(s)}`); } else noteDrop(s);
+    if (e.device.gatt.connected){ s.ended = true; log(`audio end: ${describe(s)}`); if (s.whole) saveSize(e, { size:e.chunk, worked:true }); } else noteDrop(s);
     await e.send(frame(CMD.audioStop)).catch(()=>{});
     e.audioBusy = false;
   }
@@ -143,6 +155,7 @@ async function playClip(eng, pcm, onProgress){
       off += n;
       onProgress && onProgress(Math.min(1, off / data.length));
     }
+    s.whole = !s.stop;
   } finally {
     if (local) try{ local.stop(); }catch(_){}
     await closeStream(s);

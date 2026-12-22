@@ -31,22 +31,34 @@ const PITCHES  = [-2,-1,0,1,2];             // pitch slider positions -> signed 
 const ENGINE_KINDS = {'0':'Steam','1':'Diesel','2':'Electric','3':'Helper','4':'Helper','5':'Helper','6':'Helper','B':'Talking car','C':'Talking car'};
 
 /* ---------- Bluetooth log ----------
-   Phones have no console, so open the site with ?log to see this on screen. Nothing is sent anywhere. */
+   Phones have no console, so open the site with ?log, or tap the logo five times, to see this on
+   screen. Lines last until the tab closes, so a reload keeps them. Nothing is sent anywhere. */
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPads can say they are Macs
-const logLines = [], logStart = performance.now();
-let logBox = null;
+let logLines = [], logBox = null;
+try{ logLines = JSON.parse(sessionStorage.getItem('throttle-log')) || []; }catch(_){}
 function log(text){
-  logLines.push(((performance.now() - logStart) / 1000).toFixed(2) + 's ' + text);
-  if (logLines.length > 200) logLines.shift();
+  logLines.push(new Date().toTimeString().slice(0, 8) + ' ' + text);
+  logLines = logLines.slice(-200);
+  try{ sessionStorage.setItem('throttle-log', JSON.stringify(logLines)); }catch(_){}
   console.info(text);
-  if (logBox){ logBox.textContent = logLines.join('\n'); logBox.scrollTop = logBox.scrollHeight; }
+  drawLog();
 }
-if (new URLSearchParams(location.search).has('log')){
+function drawLog(){ if (logBox){ logBox.textContent = logLines.join('\n'); logBox.scrollTop = logBox.scrollHeight; } }
+function showLog(){
+  if (logBox) return;
   const panel = document.createElement('div'), copy = document.createElement('button');
   panel.className = 'btlog'; logBox = document.createElement('pre'); copy.textContent = 'Copy log';
   copy.onclick = () => navigator.clipboard.writeText(logLines.join('\n')).then(() => toast('Log copied'), () => toast('Couldn’t copy. Take a screenshot instead.'));
-  panel.append(logBox, copy); document.body.append(panel);
-  log(navigator.userAgent);
+  panel.append(logBox, copy); document.body.append(panel); drawLog();
+}
+log('page opened: ' + navigator.userAgent);
+if (/[?&#]log\b/i.test(location.search + location.hash)) showLog();      // any case: phones capitalise the first letter
+{
+  let taps = [];
+  document.querySelector('.brand').addEventListener('click', () => {
+    taps = [...taps, performance.now()].slice(-5);
+    if (taps.length === 5 && taps[4] - taps[0] < 3000) showLog();
+  });
 }
 // How a characteristic will be written to: 'fast' has no acknowledgement, 'acknowledged' waits for one
 const writeType = ch => ch.writeValueWithoutResponse && ch.properties.writeWithoutResponse ? 'fast' : 'acknowledged';
