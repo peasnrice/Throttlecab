@@ -15,17 +15,17 @@ const app = new URL('../app/', import.meta.url), doneFile = new URL('french-done
 const read = f => fs.readFileSync(new URL(f, app), 'utf8');
 const problems = [];
 let page = read('index.html');
-const TITLE = 'Throttle : télécommande Bluetooth pour trains LionChief, dans le navigateur';
+const TITLE = 'Throttlecab : télécommande Bluetooth pour trains LionChief, dans le navigateur';
 const ABOUT = 'Télécommande web gratuite pour les trains Bluetooth LionChief de Lionel. Vitesse, klaxon, cloche, fumée, attelages et vos propres sons. Rien à installer.';
 const T = [
   ['<html lang="en">', '<html lang="fr">'],
-  ['Throttle: LionChief Bluetooth train controller for your browser', TITLE],
+  ['Throttlecab: LionChief Bluetooth train controller for your browser', TITLE],
   ['Free web controller for Lionel LionChief Bluetooth trains. Run the throttle, horn, bell, smoke and couplers, and play your own sounds. No app to install.', ABOUT],
   ['<link rel="canonical" href="https://throttlecab.com/">', '<link rel="canonical" href="https://throttlecab.com/fr/">'],
   ['<meta property="og:url" content="https://throttlecab.com/">', '<meta property="og:url" content="https://throttlecab.com/fr/">\n<meta property="og:locale" content="fr_CA">'],
   ['"url": "https://throttlecab.com/"', '"url": "https://throttlecab.com/fr/",\n "inLanguage": "fr"'],
   ['https://throttlecab.com/share.png', 'https://throttlecab.com/fr/share.png'],
-  ['Throttle’s driving screen, with a speed dial, horn button and vertical throttle', 'L’écran de conduite de Throttle, avec un cadran de vitesse, un klaxon et une manette verticale'],
+  ['Throttlecab’s driving screen, with a speed dial, horn button and vertical throttle', 'L’écran de conduite de Throttlecab, avec un cadran de vitesse, un klaxon et une manette verticale'],
   ['Needs Web Bluetooth: Chrome or Edge', 'Nécessite le Bluetooth web : Chrome ou Edge'],
   ['"Speed and direction control"', '"Vitesse et direction"'], ['"Horn and bell"', '"Klaxon et cloche"'], ['"Smoke on and off"', '"Fumée"'],
   ['"Front and rear couplers"', '"Attelages avant et arrière"'], ['"Sound board and voice recordings through the train\'s speaker"', '"Sons et enregistrements vocaux dans le haut-parleur du train"'],
@@ -38,14 +38,14 @@ const T = [
   ['>Connect engine<', '>Connecter la locomotive<'], ['>Try the demo<', '>Essayer la démo<'],
   ['<a href="/faq">Help and known issues</a>', '<a href="/fr/faq">Aide et problèmes connus</a>'],
   ['/preview.webp', '/fr/preview.webp'],
-  ['Throttle’s driving screen, with a speed dial, direction switch, horn, bell, smoke and coupler buttons, and a vertical throttle', 'L’écran de conduite de Throttle : cadran de vitesse, direction, klaxon, cloche, fumée, attelages et manette verticale'],
+  ['Throttlecab’s driving screen, with a speed dial, direction switch, horn, bell, smoke and coupler buttons, and a vertical throttle', 'L’écran de conduite de Throttlecab : cadran de vitesse, direction, klaxon, cloche, fumée, attelages et manette verticale'],
   ['id="engName">Engine<', 'id="engName">Locomotive<'], ['>Stopped<', '>Arrêté<'], ['>Forward<', '>Avant<'], ['>Reverse<', '>Arrière<'],
   ['Hold for horn', 'Maintenir : klaxon'], ['</svg>Bell<', '</svg>Cloche<'], ['>Smoke<', '>Fumée<'], ['</svg>Settings<', '</svg>Réglages<'],
   ['</svg>Front coupler<', '</svg>Attelage avant<'], ['</svg>Rear coupler<', '</svg>Attelage arrière<'], ['>Jingle Bells<', '>Vive le vent<'],
   ['aria-label="Throttle"', 'aria-label="Manette de vitesse"'], ['>Tap to record<', '>Toucher pour enregistrer<'], ['>Microphone <', '>Micro <'], ['>Default<', '>Par défaut<'],
   ['>STOP<', '>ARRÊT<'],
-  ['Throttle is an independent hobby project. It is not made, endorsed or supported by Lionel. Lionel and LionChief are trademarks of their owner.', 'Throttle est un projet amateur indépendant. Il n’est ni créé, ni approuvé, ni soutenu par Lionel. Lionel et LionChief sont des marques de commerce de leur propriétaire.'],
-  ['<a href="/about">About Throttle</a>', '<a href="/fr/about">À propos de Throttle</a>'], ['>Sound credits<', '>Crédits des sons<'],
+  ['Throttlecab is an independent hobby project. It is not made, endorsed or supported by Lionel. Lionel and LionChief are trademarks of their owner.', 'Throttlecab est un projet amateur indépendant. Il n’est ni créé, ni approuvé, ni soutenu par Lionel. Lionel et LionChief sont des marques de commerce de leur propriétaire.'],
+  ['<a href="/about">About Throttlecab</a>', '<a href="/fr/about">À propos de Throttlecab</a>'], ['>Sound credits<', '>Crédits des sons<'],
   ['>Engine settings<', '>Réglages de la locomotive<'], ['>Done<', '>Terminé<'], ['>Train name<', '>Nom du train<'],
   ['"top">Master volume ', '"top">Volume général '], ['aria-label="Master volume"', 'aria-label="Volume général"'], ['"top">Horn ', '"top">Klaxon '], ['aria-label="Horn volume"', 'aria-label="Volume du klaxon"'],
   ['"top">Bell ', '"top">Cloche '], ['aria-label="Bell volume"', 'aria-label="Volume de la cloche"'], ['"top">Announcements ', '"top">Annonces '], ['aria-label="Announcement volume"', 'aria-label="Volume des annonces"'],
@@ -65,7 +65,7 @@ const words = html => {
   return new Set([...[...clean.matchAll(/>([^<]+)</g)], ...clean.matchAll(/\b(?:alt|title|placeholder|aria-label|content)="([^"]+)"/g)]
     .map(m => m[1].trim()).filter(t => /\p{L}{2}/u.test(t)));
 };
-const SAME = /^(Throttle|website|summary_large_image|yes|#\w+|https?:\S+|black-translucent|width=.*)$/;
+const SAME = /^(Throttlecab|website|summary_large_image|yes|#\w+|https?:\S+|black-translucent|width=.*)$/;
 const english = words(read('index.html'));
 for (const t of words(page)) if (english.has(t) && !SAME.test(t)) problems.push(`"${t}" in app/index.html has no French. Add it to T in tools/make-french.mjs.`);
 

@@ -1,4 +1,4 @@
-Sound recordings used by the Throttle sound board.
+Sound recordings used by the Throttlecab sound board.
 All are CC0 1.0 (public domain dedication): free to use, no attribution required.
 Credited here anyway, with thanks.
 

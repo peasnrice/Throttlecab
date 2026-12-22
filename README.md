@@ -1,4 +1,4 @@
-# Throttle
+# Throttlecab
 
 A web controller for LionChief Bluetooth trains: https://throttlecab.com
 
@@ -44,4 +44,4 @@ The app doesn't count visits to localhost.
 
 The code is under the [MIT License](LICENSE). The sound recordings in `app/sounds/` are other people's work, released into the public domain (CC0) and credited in `app/sounds/CREDITS.txt`.
 
-Throttle is an independent hobby project. It is not made, endorsed or supported by Lionel. Lionel and LionChief are trademarks of their owner.
+Throttlecab is an independent hobby project. It is not made, endorsed or supported by Lionel. Lionel and LionChief are trademarks of their owner.

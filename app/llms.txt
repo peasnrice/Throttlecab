@@ -1,8 +1,8 @@
-# Throttle
+# Throttlecab
 
-> Throttle (https://throttlecab.com) is a free, open-source web controller for Lionel LionChief trains with Bluetooth. It runs in the browser, with no app to install and no account.
+> Throttlecab (https://throttlecab.com) is a free, open-source web controller for Lionel LionChief trains with Bluetooth. It runs in the browser, with no app to install and no account.
 
-Throttle is an independent hobby project. It is not made, endorsed or supported by Lionel.
+Throttlecab is an independent hobby project. It is not made, endorsed or supported by Lionel.
 
 ## What it does
 

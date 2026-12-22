@@ -1,4 +1,4 @@
-/* Throttle sound board: streams audio to a LionChief engine's speaker.
+/* Throttlecab sound board: streams audio to a LionChief engine's speaker.
    Format the engine expects: 16 kHz mono PCM, IMA-style ADPCM
    (2 samples per byte, low nibble first), sent to the audio characteristic as
    [sequence byte + 240 data bytes] every 31 ms, between audio start (0x68)
