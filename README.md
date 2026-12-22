@@ -31,6 +31,8 @@ It rebuilds `app/fr/index.html` and lists anything that still needs translating.
 
 Home-made and anonymous. `app/app.js` sends events such as "demo started" to `functions/api/event.js`, which adds one to a daily total in a D1 database. There are no cookies, IDs or stored IP addresses. `/stats` shows the totals to anyone with the `STATS_KEY` secret.
 
+Cloudflare Web Analytics is also on for throttlecab.com. Cloudflare adds its script to the pages, and `app/_headers` allows it.
+
 To run it locally, put `STATS_KEY=anything` in `.dev.vars`, then:
 
     npx wrangler d1 migrations apply throttle-stats --local
