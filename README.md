@@ -1,6 +1,6 @@
 # Throttle
 
-A web controller for LionChief Bluetooth trains: https://throttle-5t9.pages.dev
+A web controller for LionChief Bluetooth trains: https://throttlecab.com
 
 Plain HTML, CSS and JavaScript, with no build step. The site is everything in `app/`.
 
