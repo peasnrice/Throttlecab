@@ -17,4 +17,8 @@ Open http://localhost:8000 in Chrome.
 
 When a file is added to or removed from `app/`, update the list in `app/sw.js` and raise its version number.
 
-Independent hobby project, not affiliated with Lionel. Sound credits are in `app/sounds/CREDITS.txt`.
+## License
+
+The code is under the [MIT License](LICENSE). The sound recordings in `app/sounds/` are other people's work, released into the public domain (CC0) and credited in `app/sounds/CREDITS.txt`.
+
+Throttle is an independent hobby project. It is not made, endorsed or supported by Lionel. Lionel and LionChief are trademarks of their owner.

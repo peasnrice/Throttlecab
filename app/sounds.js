@@ -1,5 +1,5 @@
 /* Throttle sound board: streams audio to a LionChief engine's speaker.
-   Format, from the official LionChief app: 16 kHz mono PCM, IMA-style ADPCM
+   Format the engine expects: 16 kHz mono PCM, IMA-style ADPCM
    (2 samples per byte, low nibble first), sent to the audio characteristic as
    [sequence byte + 240 data bytes] every 31 ms, between audio start (0x68)
    and audio stop (0x69) commands on the control characteristic. */
@@ -7,28 +7,31 @@
 const SR = 16000, CHUNK = 240, INTERVAL = 31;
 const LEVEL = .6;          // peak level for clips: leaves headroom so the engine's small amp doesn't crackle
 
-/* ---------- ADPCM encoder (port of LionChief's Encoder.java) ---------- */
-const IDX = [-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8];
-const STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+/* ---------- IMA ADPCM encoder, written from the public IMA specification ----------
+   Each 16-bit sample becomes 4 bits: a sign, then three bits that say which of
+   step, step/2 and step/4 add up closest to the change since the last sample. */
+const STEPS = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+const INDEX_CHANGE = [-1,-1,-1,-1,2,4,6,8];       // by the three size bits
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
 class Encoder {
-  constructor(){ this.pred = 0; this.idx = 0; }
-  nib(v){
-    const step = STEP[this.idx];
-    let diff = v - this.pred, code = 0;
-    if (diff < 0){ diff = -diff; code = 8; }
-    let delta = step >> 3;
-    if (diff >= step){ code |= 4; diff -= step; delta += step; }
-    const half = step >> 1;
-    if (diff >= half){ code |= 2; diff -= half; delta += half; }
-    if (diff >= half >> 1){ code |= 1; delta += step >> 2; }
-    this.pred = Math.max(-32768, Math.min(32767, code & 8 ? this.pred - delta : this.pred + delta));
-    this.idx = Math.max(0, Math.min(88, this.idx + IDX[code]));
-    return code & 15;
+  predicted = 0; index = 0;                       // carried from one packet to the next
+  sample(value){
+    const step = STEPS[this.index], change = value - this.predicted, negative = change < 0;
+    let left = Math.abs(change), rebuilt = step >> 3, size = 0;
+    for (let shift = 0; shift < 3; shift++){
+      const part = step >> shift;
+      size <<= 1;
+      if (left >= part){ size |= 1; left -= part; rebuilt += part; }
+    }
+    this.predicted = clamp(this.predicted + (negative ? -rebuilt : rebuilt), -32768, 32767);
+    this.index = clamp(this.index + INDEX_CHANGE[size], 0, STEPS.length - 1);
+    return negative ? size | 8 : size;
   }
-  encode(pcm){           // Int16Array (even length) -> Uint8Array
-    const out = new Uint8Array(pcm.length >> 1);
-    for (let i = 0; i < out.length; i++) out[i] = this.nib(pcm[2*i]) | (this.nib(pcm[2*i+1]) << 4);
-    return out;
+  encode(pcm){                                    // even-length Int16Array -> two samples per byte, first in the low half
+    return Uint8Array.from({ length: pcm.length >> 1 }, (_, i) => {
+      const low = this.sample(pcm[2*i]);
+      return low | this.sample(pcm[2*i + 1]) << 4;
+    });
   }
 }
 
