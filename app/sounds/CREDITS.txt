@@ -1,0 +1,14 @@
+Sound recordings used by the Throttle sound board.
+All are CC0 1.0 (public domain dedication): free to use, no attribution required.
+Credited here anyway, with thanks.
+
+crossing-bell.wav  "Railway Crossing Warning Bell / Signal" by mycompasstv   https://freesound.org/s/457125/
+steam-whistle.wav  "Steam Whistle.mp3" by Bidone                             https://freesound.org/s/71778/
+steam-engine.wav   "Steam engine" by SamsterBirdies                          https://freesound.org/s/558259/
+air-brakes.wav     "Train Air Brake 01.wav" by totalcult                     https://freesound.org/s/388568/
+couplers.wav       "S33-10 Freight train car bumps & couples" by craigsmith  https://freesound.org/s/675302/
+conductor.wav      "Referee whistle blow, gymnasium.wav" by SpliceSound      https://freesound.org/s/218318/
+sleigh-bells.wav   "Sleigh Bells" by Zott820                                 https://freesound.org/s/261006/
+diesel-horn.wav    "AirChime K5LA.ogg" (Wikimedia Commons)                   https://commons.wikimedia.org/wiki/File:AirChime_K5LA.ogg
+
+Each was trimmed, converted to 16 kHz mono, and loudness-normalised.

@@ -1,0 +1,15 @@
+/* Network first, so updates show up straight away; the cache is only for offline use. */
+const C = 'throttle-v9';
+const FILES = ['./', 'app.css', 'app.js', 'sounds.js', 'preview.webp', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png',
+  ...['crossing-bell', 'diesel-horn', 'steam-whistle', 'steam-engine', 'air-brakes', 'couplers', 'conductor', 'sleigh-bells'].map(n => `sounds/${n}.wav`)];
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('throttle-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  e.respondWith(fetch(r).then(res => {
+    if (res.status === 200 && !res.redirected){ const copy = res.clone(); e.waitUntil(caches.open(C).then(c => c.put(r, copy))); }
+    return res;
+  }).catch(async () => await caches.match(r, { ignoreSearch:true }) || (r.mode === 'navigate' && await caches.match('./')) || Response.error()));
+});

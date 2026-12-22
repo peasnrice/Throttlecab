@@ -1,0 +1,11 @@
+# Lionel's app: not ours to publish
+*.xapk
+*.apk
+/metal-pipe-clang.wav
+
+# Local tools
+.claude/
+.wrangler/
+node_modules/
+.DS_Store
+.env*
