@@ -93,7 +93,7 @@ async function connect(){
     eng.audio = audio;
     device.addEventListener('gattserverdisconnected', () => onLost(eng));
     engines.push(eng); select(eng);
-    eng.send(frame(CMD.dir, 1)); eng.setSpeed(0);
+    eng.send(frame(CMD.dir, 1)); eng.setSpeed(0); restoreSound(eng);
     if (notify){
       try{
         notify.addEventListener('characteristicvaluechanged', ev => onStatus(eng, new Uint8Array(ev.target.value.buffer)));
@@ -114,7 +114,7 @@ async function connect(){
 function demo(){
   const eng = new Engine('LC-0-1-DEMO', null, null, true);
   eng.name = 'Demo engine';
-  engines.push(eng); select(eng); toast('Demo mode — nothing is sent'); track('demo');
+  engines.push(eng); select(eng); restoreSound(eng); toast('Demo mode — nothing is sent'); track('demo');
 }
 
 /* Status reply (type 0x81): what the engine is actually doing, including its smoke switch */
@@ -357,19 +357,36 @@ const PITCH_LABELS = ['Lowest','Low','Normal','High','Highest'];
 document.querySelectorAll('.pitch').forEach(p => {
   PITCH_LABELS.forEach((l,i) => {
     const b = document.createElement('button'); b.textContent = l; b.dataset.i = i;
-    b.onclick = () => { current.pitch[p.dataset.for] = i; sendVol(p.dataset.for); syncSheet(); };
+    b.onclick = () => { current.pitch[p.dataset.for] = i; sendVol(p.dataset.for); saveSound(current, p.dataset.for); syncSheet(); };
     p.appendChild(b);
   });
 });
-function sendVol(kind){
-  const e = current; if (!e) return;
-  if (kind === 'master') e.send(frame(CMD.master, e.vol.master));
-  else e.send(frame(CMD.volume, VOL_TYPE[kind], e.vol[kind], PITCHES[e.pitch[kind] ?? 2]));
+/* Levels the user has set, remembered for each train. Only those are sent on connecting;
+   anything never touched is left as the engine has it. */
+let savedSound = {};
+try{ savedSound = JSON.parse(localStorage.getItem('throttle-sound')) || {}; }catch(_){}
+function saveSound(e, kind){
+  (savedSound[trainKey(e)] ||= {})[kind] = { vol:e.vol[kind], pitch:e.pitch[kind] };
+  try{ localStorage.setItem('throttle-sound', JSON.stringify(savedSound)); }catch(_){}
+}
+function restoreSound(e){
+  const saved = savedSound[trainKey(e)] || {};
+  for (const kind in e.vol){
+    const s = saved[kind]; if (!s) continue;
+    if (Number.isInteger(s.vol) && s.vol >= 0 && s.vol <= (kind === 'master' ? 7 : 14)) e.vol[kind] = s.vol;
+    if (kind in e.pitch && PITCHES[s.pitch] !== undefined) e.pitch[kind] = s.pitch;
+    sendVol(kind, e);
+  }
+}
+function sendVol(kind, e = current){
+  if (!e) return;
+  const bytes = kind === 'master' ? frame(CMD.master, e.vol.master) : frame(CMD.volume, VOL_TYPE[kind], e.vol[kind], PITCHES[e.pitch[kind] ?? 2]);
+  e.send(bytes).catch(()=>{});
 }
 ['master','horn','bell','voice','engine'].forEach(k => {
   const input = $('v_'+k);
   input.addEventListener('input', () => { current.vol[k] = +input.value; $('v_'+k+'_o').textContent = input.value; });
-  input.addEventListener('change', () => sendVol(k));
+  input.addEventListener('change', () => { if (!current) return; sendVol(k); saveSound(current, k); });
 });
 function syncSheet(){
   const e = current; if (!e) return;
