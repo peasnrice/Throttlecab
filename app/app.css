@@ -205,7 +205,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .lost p{color:var(--muted);font-size:18px;margin:0 0 26px}
 .lost a{display:inline-block;text-decoration:none}
 
-/* Bluetooth log, only with ?log in the address */
-.btlog{position:fixed;left:8px;right:8px;top:8px;z-index:99;padding:8px;border-radius:10px;background:#000d;color:#9f9;opacity:.9}
-.btlog pre{max-height:22vh;margin:0 0 6px;overflow:auto;white-space:pre-wrap;font:11px/1.35 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
-.btlog button{padding:6px 12px;border-radius:8px;background:#333;color:#fff}
+/* Bluetooth log, only with ?log in the address. Taps go through it to the controls underneath, except on Copy. */
+.btlog{position:fixed;left:8px;right:8px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:99;pointer-events:none;padding:8px;border-radius:10px;background:#000d;color:#9f9;opacity:.9}
+.btlog pre{max-height:16vh;margin:0 0 6px;overflow:hidden;white-space:pre-wrap;font:11px/1.35 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+.btlog button{pointer-events:auto;padding:6px 12px;border-radius:8px;background:#333;color:#fff}
