@@ -78,7 +78,7 @@ async function connect(){
       filters:[{ namePrefix:'LC' }],
       optionalServices:[SERVICE]
     });
-    toast('Connecting to ' + (device.name || 'engine') + '…');
+    toast('Connecting to ' + fullName({ name:device.name || 'engine' }) + '…');
     const server = await device.gatt.connect();
     let ch = null, audio = null, notify = null, svcs = [];
     try{ svcs = [await server.getPrimaryService(SERVICE)]; }catch(e){ svcs = await server.getPrimaryServices(); }
@@ -135,7 +135,7 @@ function onStatus(eng, b){
 function onLost(eng){
   if (!engines.includes(eng)) return;
   engines = engines.filter(e => e !== eng);
-  toast((eng.name||'Engine') + ' disconnected');
+  toast(fullName(eng) + ' disconnected');
   select(engines[0] || null);
 }
 
@@ -174,12 +174,24 @@ function renderChips(){
     c.onclick = () => select(e);
     el.appendChild(c);
   });
+  el.querySelector('.active')?.scrollIntoView({ block:'nearest', inline:'center' });   // long names can overflow on phones
 }
-const shortName = e => e.demo ? 'Demo' : (e.name.split('-').pop() || e.name);
+/* Names people give their trains: kept in this browser, looked up by Bluetooth name */
+let trainNames = {};
+try{ trainNames = JSON.parse(localStorage.getItem('throttle-train-names')) || {}; }catch(_){}
+const trainKey = e => 'train:' + e.name;
+const fullName = e => trainNames[trainKey(e)] || e.name || 'Engine';
+const shortName = e => trainNames[trainKey(e)] || (e.demo ? 'Demo' : (e.name.split('-').pop() || e.name));
+function renameTrain(e, text){
+  const name = text.trim().replace(/\s+/g, ' ');
+  if (name) trainNames[trainKey(e)] = name; else delete trainNames[trainKey(e)];   // empty: back to the original
+  try{ localStorage.setItem('throttle-train-names', JSON.stringify(trainNames)); }catch(_){}
+  renderChips(); render();
+}
 
 function render(){
   const e = current; if (!e) return;
-  $('engName').textContent = e.demo ? 'Demo engine' : e.name;
+  $('engName').textContent = fullName(e);
   $('engClass').textContent = e.kind;
   const pct = e.speed / MAX_SPEED;
   $('spd').textContent = e.speed;
@@ -207,7 +219,6 @@ function render(){
 const CONTROLS = { horn:'Horn', bell:'Bell', smoke:'Smoke', front:'Front coupler', rear:'Rear coupler', jingle:'Jingle Bells' };
 let hiddenByTrain = {};
 try{ hiddenByTrain = JSON.parse(localStorage.getItem('throttle-hidden-buttons')) || {}; }catch(_){}
-const trainKey = e => 'train:' + e.name;
 const isHidden = (e, k) => (hiddenByTrain[trainKey(e)] || []).includes(k);
 const isMissing = (e, k) => !!e.status && ((k === 'front' && !e.status.frontCoupler) || (k === 'rear' && !e.status.rearCoupler));
 
@@ -366,7 +377,7 @@ function syncSheet(){
   document.querySelectorAll('.pitch').forEach(p =>
     p.querySelectorAll('button').forEach(b => { const on = +b.dataset.i === e.pitch[p.dataset.for]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }));
 }
-function openSheet(){ syncSheet(); $('sheetEngine').textContent = current.name; $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').inert = false; $('sheetDone').focus({ preventScroll:true }); }
+function openSheet(){ syncSheet(); $('sheetEngine').textContent = current.name; $('trainName').value = trainNames[trainKey(current)] || ''; $('trainName').placeholder = current.name; $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').inert = false; $('sheetDone').focus({ preventScroll:true }); }
 function closeSheet(){
   if (!$('sheet').classList.contains('open')) return;
   $('sheet').classList.remove('open'); $('scrim').classList.remove('open');
@@ -377,6 +388,8 @@ document.addEventListener('keydown', ev => {       // Esc closes settings, other
   if ($('sheet').classList.contains('open')) closeSheet(); else if (current) $('stop').click();
 });
 $('volBtn').onclick = openSheet; $('scrim').onclick = $('sheetDone').onclick = closeSheet;
+$('trainName').addEventListener('input', ev => current && renameTrain(current, ev.target.value));
+$('trainName').addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.target.blur(); });
 $('disconnectBtn').onclick = () => disconnect(current);
 
 $('connectBtn').onclick = connect; $('addBtn').onclick = () => hasBt ? connect() : demo(); $('demoBtn').onclick = demo;
