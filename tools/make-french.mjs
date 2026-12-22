@@ -51,7 +51,7 @@ const T = [
   ['"top">Bell ', '"top">Cloche '], ['aria-label="Bell volume"', 'aria-label="Volume de la cloche"'], ['"top">Announcements ', '"top">Annonces '], ['aria-label="Announcement volume"', 'aria-label="Volume des annonces"'],
   ['"top">Engine sounds ', '"top">Sons de la locomotive '], ['aria-label="Engine sound volume"', 'aria-label="Volume des sons de la locomotive"'],
   ['>Buttons to show<', '>Boutons à afficher<'], ['>Disconnect this engine<', '>Déconnecter cette locomotive<'],
-  ['<script src="/app.js"></script>', '<script src="/fr/strings.js"></script>\n<script src="/app.js"></script>'],
+  ['<script src="/app.js?v=26"></script>', '<script src="/fr/strings.js?v=26"></script>\n<script src="/app.js?v=26"></script>'],
 ];
 for (const [from, to] of T){
   if (!page.includes(from)) problems.push(`app/index.html no longer contains "${from}". Update its entry in T in tools/make-french.mjs.`);
