@@ -39,4 +39,5 @@ Chrome can also reconnect to a known train automatically, using an experimental 
 - [App](https://throttlecab.com/)
 - [About](https://throttlecab.com/about)
 - [Help and known issues](https://throttlecab.com/faq)
+- [French version](https://throttlecab.com/fr/)
 - [Source code, MIT license](https://github.com/peasnrice/throttle)

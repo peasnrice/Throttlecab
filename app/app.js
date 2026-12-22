@@ -1,3 +1,10 @@
+/* ---------- Language ----------
+   French pages load fr/strings.js first. Text without a translation stays in English. */
+const STRINGS = globalThis.THROTTLE_STRINGS || {};
+const tr = (text, values = {}) => (STRINGS[text] || text).replace(/\{(\w+)\}/g, (_, k) => values[k]);
+// The browser's own errors are always in English, so other languages show our wording instead
+const errorText = (e, fallback) => (globalThis.THROTTLE_STRINGS && e instanceof DOMException) ? tr(fallback) : (e.message || tr(fallback));
+
 /* ---------- Anonymous counts ----------
    Adds one to a daily total on this site's own server (functions/api/event.js).
    No cookies, IDs or names, and it stays quiet if the browser asks not to be tracked. */
@@ -72,7 +79,7 @@ class Engine {
 const hasBt = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
 
 async function connect(){
-  if (!hasBt){ toast('Bluetooth isn’t available in this browser'); return; }
+  if (!hasBt){ toast(tr('Bluetooth isn’t available in this browser')); return; }
   try{
     const device = await navigator.bluetooth.requestDevice({
       filters:[{ namePrefix:'LC' }],
@@ -81,7 +88,7 @@ async function connect(){
     await connectDevice(device);
   }catch(e){
     if (e.name === 'NotFoundError') return;          // closed the picker
-    toast(e.message || 'Couldn’t connect');
+    toast(errorText(e, 'Couldn’t connect'));
     track('connect_failed', ['NetworkError', 'NotSupportedError', 'SecurityError', 'InvalidStateError', 'AbortError'].includes(e.name) ? e.name : 'Error');
   }
 }
@@ -93,7 +100,7 @@ async function connectDevice(device, auto = false){
   if (connecting.has(device)) return;
   connecting.add(device); stopWaiting(device);
   try{
-    toast('Connecting to ' + fullName({ name:device.name || 'engine' }) + '…');
+    toast(tr('Connecting to {name}…', { name:fullName({ name:device.name || tr('Engine') }) }));
     const server = await device.gatt.connect();
     let ch = null, audio = null, notify = null, svcs = [];
     try{ svcs = [await server.getPrimaryService(SERVICE)]; }catch(e){ svcs = await server.getPrimaryServices(); }
@@ -103,7 +110,7 @@ async function connectDevice(device, auto = false){
       try{ notify = await svc.getCharacteristic(READ_CHAR); }catch(_){}
       break;
     }
-    if (!ch) throw new Error('This doesn’t look like a LionChief engine');
+    if (!ch) throw new Error(tr('This doesn’t look like a LionChief engine'));
     const eng = new Engine(device.name || 'Engine', device, ch);
     eng.audio = audio;
     device.addEventListener('gattserverdisconnected', () => onLost(eng), { once:true });
@@ -118,7 +125,7 @@ async function connectDevice(device, auto = false){
         eng.poll = setInterval(() => { if (engines.includes(eng)) eng.send(frame(CMD.status)).catch(()=>{}); else clearInterval(eng.poll); }, 3000);
       }catch(e){ console.warn('status unavailable', e); }
     }
-    toast('Connected ✓'); buzz(30); track('connect', eng.kind);
+    toast(tr('Connected ✓')); buzz(30); track('connect', eng.kind);
     keepAwake();
   }catch(e){
     try{ if (!engines.some(x => x.device === device)) device.gatt.disconnect(); }catch(_){}
@@ -134,7 +141,7 @@ const waiting = new Map();                 // device -> AbortController
 function stopWaiting(device){ waiting.get(device)?.abort(); waiting.delete(device); renderWaiting(); }
 function renderWaiting(){
   const names = [...waiting.keys()].map(d => fullName({ name:d.name }));
-  $('waiting').textContent = names.length ? 'Waiting for ' + names.join(', ') + '…' : '';
+  $('waiting').textContent = names.length ? tr('Waiting for {names}…', { names:names.join(', ') }) : '';
 }
 async function waitFor(device, tries = 3){
   if (!device.watchAdvertisements || waiting.has(device) || engines.some(e => e.device === device)) return;
@@ -156,7 +163,7 @@ async function autoConnect(){
 function demo(){
   const eng = new Engine('LC-0-1-DEMO', null, null, true);
   eng.name = 'Demo engine';
-  engines.push(eng); select(eng); restoreSound(eng); toast('Demo mode — nothing is sent'); track('demo');
+  engines.push(eng); select(eng); restoreSound(eng); toast(tr('Demo mode — nothing is sent')); track('demo');
 }
 
 /* Status reply (type 0x81): what the engine is actually doing, including its smoke switch */
@@ -177,7 +184,7 @@ function onStatus(eng, b){
 function onLost(eng){
   if (!engines.includes(eng)) return;
   engines = engines.filter(e => e !== eng);
-  toast(fullName(eng) + ' disconnected');
+  toast(tr('{name} disconnected', { name:fullName(eng) }));
   if (navigator.bluetooth?.getDevices) waitFor(eng.device);     // dropped, not disconnected on purpose: rejoin when it's back
   select(engines[0] || null);
 }
@@ -223,8 +230,9 @@ function renderChips(){
 let trainNames = {};
 try{ trainNames = JSON.parse(localStorage.getItem('throttle-train-names')) || {}; }catch(_){}
 const trainKey = e => 'train:' + e.name;
-const fullName = e => trainNames[trainKey(e)] || e.name || 'Engine';
-const shortName = e => trainNames[trainKey(e)] || (e.demo ? 'Demo' : (e.name.split('-').pop() || e.name));
+const originalName = e => e.demo ? tr('Demo engine') : (e.name || tr('Engine'));
+const fullName = e => trainNames[trainKey(e)] || originalName(e);
+const shortName = e => trainNames[trainKey(e)] || (e.demo ? tr('Demo') : (e.name.split('-').pop() || e.name));
 function renameTrain(e, text){
   const name = text.trim().replace(/\s+/g, ' ');
   if (name) trainNames[trainKey(e)] = name; else delete trainNames[trainKey(e)];   // empty: back to the original
@@ -235,10 +243,10 @@ function renameTrain(e, text){
 function render(){
   const e = current; if (!e) return;
   $('engName').textContent = fullName(e);
-  $('engClass').textContent = e.kind;
+  $('engClass').textContent = tr(e.kind);
   const pct = e.speed / MAX_SPEED;
   $('spd').textContent = e.speed;
-  $('spdLbl').textContent = e.speed === 0 ? 'Stopped' : (e.dir===1?'Forward':'Reverse');
+  $('spdLbl').textContent = tr(e.speed === 0 ? 'Stopped' : e.dir===1 ? 'Forward' : 'Reverse');
   const arc = $('arc');
   arc.setAttribute('stroke-dasharray', `${(pct*100).toFixed(1)} 101`);
   arc.setAttribute('stroke', e.dir===1 ? 'var(--accent)' : 'var(--blue)');
@@ -248,13 +256,13 @@ function render(){
   $('bell').classList.toggle('on', e.bell);
   $('smoke').classList.toggle('on', e.smoke);
   const st = e.status;
-  $('smokeLbl').textContent = !st ? 'Smoke' : !st.smokeUnit ? 'No smoke unit' : !st.smokeSwitch ? 'Smoke switch off' : 'Smoke';
+  $('smokeLbl').textContent = tr(!st ? 'Smoke' : !st.smokeUnit ? 'No smoke unit' : !st.smokeSwitch ? 'Smoke switch off' : 'Smoke');
   $('smoke').classList.toggle('off', !!st && (!st.smokeUnit || !st.smokeSwitch));
   renderControls(e);
   document.querySelectorAll('#dir button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.dir === e.dir));
   $('bell').setAttribute('aria-pressed', e.bell); $('smoke').setAttribute('aria-pressed', e.smoke);
   thr.setAttribute('aria-valuenow', e.speed);
-  thr.setAttribute('aria-valuetext', e.speed ? `${e.speed} of ${MAX_SPEED}, ${e.dir===1?'forward':'reverse'}` : 'Stopped');
+  thr.setAttribute('aria-valuetext', e.speed ? tr('{speed} of {max}', { speed:e.speed, max:MAX_SPEED }) + ', ' + tr(e.dir===1 ? 'Forward' : 'Reverse').toLowerCase() : tr('Stopped'));
   positionKnob(pct);
 }
 
@@ -277,7 +285,7 @@ function setHidden(e, k, hide){
 }
 for (const k in CONTROLS){
   const row = document.createElement('label'), name = document.createElement('span'), box = document.createElement('input');
-  name.textContent = CONTROLS[k]; box.type = 'checkbox'; box.id = 'show_' + k; box.setAttribute('role', 'switch');
+  name.textContent = tr(CONTROLS[k]); box.type = 'checkbox'; box.id = 'show_' + k; box.setAttribute('role', 'switch');
   box.addEventListener('change', () => current && setHidden(current, k, !box.checked));
   row.append(name, box); $('controls').append(row);
 }
@@ -286,7 +294,7 @@ function renderControls(e){
     const missing = isMissing(e, k), box = $('show_' + k);
     $(k).classList.toggle('hidden', missing || isHidden(e, k));
     box.checked = !missing && !isHidden(e, k); box.disabled = missing;
-    box.previousSibling.textContent = CONTROLS[k] + (missing ? ' (not on this engine)' : '');
+    box.previousSibling.textContent = tr(CONTROLS[k]) + (missing ? ' ' + tr('(not on this engine)') : '');
   }
   // Fill each row, whatever number of buttons is left (Settings always stays)
   const small = [...$('fx').children].filter(b => b.id !== 'horn' && !b.classList.contains('hidden')), n = small.length;
@@ -350,14 +358,14 @@ horn.addEventListener('contextmenu', e => e.preventDefault());
 $('bell').onclick  = () => { const e=current; e.bell=!e.bell; e.bellSentAt=performance.now();   e.send(frame(CMD.bell, e.bell?1:0));  buzz(10); render(); };
 $('smoke').onclick = () => {
   const e = current, st = e.status;
-  if (st && !st.smokeUnit){ toast('This engine has no smoke unit'); return; }
-  if (st && !st.smokeSwitch){ toast('Flip the smoke switch on the engine to ON first'); return; }
+  if (st && !st.smokeUnit){ toast(tr('This engine has no smoke unit')); return; }
+  if (st && !st.smokeSwitch){ toast(tr('Flip the smoke switch on the engine to ON first')); return; }
   e.smoke = !e.smoke; e.smokeSentAt = performance.now();
   e.send(frame(CMD.smoke, e.smoke ? 1 : 0)); buzz(10); render();
   setTimeout(() => e.send(frame(CMD.status)).catch(()=>{}), 700);   // confirm with the engine
 };
-$('front').onclick = () => { current.send(frame(CMD.front)); buzz(25); toast('Front coupler released'); };
-$('rear').onclick  = () => { current.send(frame(CMD.rear));  buzz(25); toast('Rear coupler released'); };
+$('front').onclick = () => { current.send(frame(CMD.front)); buzz(25); toast(tr('Front coupler released')); };
+$('rear').onclick  = () => { current.send(frame(CMD.rear));  buzz(25); toast(tr('Rear coupler released')); };
 
 /* Jingle Bells on the horn: the horn has 5 pitches, mapped to C D E F G */
 const NOTE = { C:0, D:1, E:2, F:3, G:4 };     // index into PITCHES
@@ -369,7 +377,7 @@ let jingling = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function playJingle(e){
   const token = jingling = {};
-  $('jingle').classList.add('on'); $('jingleLbl').textContent = 'Stop song';
+  $('jingle').classList.add('on'); $('jingleLbl').textContent = tr('Stop song');
   const vol = e.vol.horn || 10, saved = e.pitch.horn ?? 2;
   let last = null;
   for (const [n, beats] of JINGLE){
@@ -384,7 +392,7 @@ async function playJingle(e){
   e.send(frame(CMD.horn, 0));
   e.send(frame(CMD.volume, VOL_TYPE.horn, vol, PITCHES[saved]));   // put the user's pitch back
   if (jingling === token) jingling = null;
-  $('jingle').classList.remove('on'); $('jingleLbl').textContent = 'Jingle Bells';
+  $('jingle').classList.remove('on'); $('jingleLbl').textContent = tr('Jingle Bells');
 }
 $('jingle').onclick = () => { if (!current) return; if (jingling){ jingling = null; return; } buzz(15); playJingle(current); };
 
@@ -399,7 +407,7 @@ $('stop').onclick = () => {
 const PITCH_LABELS = ['Lowest','Low','Normal','High','Highest'];
 document.querySelectorAll('.pitch').forEach(p => {
   PITCH_LABELS.forEach((l,i) => {
-    const b = document.createElement('button'); b.textContent = l; b.dataset.i = i;
+    const b = document.createElement('button'); b.textContent = tr(l); b.dataset.i = i;
     b.onclick = () => { current.pitch[p.dataset.for] = i; sendVol(p.dataset.for); saveSound(current, p.dataset.for); syncSheet(); };
     p.appendChild(b);
   });
@@ -437,7 +445,7 @@ function syncSheet(){
   document.querySelectorAll('.pitch').forEach(p =>
     p.querySelectorAll('button').forEach(b => { const on = +b.dataset.i === e.pitch[p.dataset.for]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }));
 }
-function openSheet(){ syncSheet(); $('sheetEngine').textContent = current.name; $('trainName').value = trainNames[trainKey(current)] || ''; $('trainName').placeholder = current.name; $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').inert = false; $('sheetDone').focus({ preventScroll:true }); }
+function openSheet(){ syncSheet(); $('sheetEngine').textContent = originalName(current); $('trainName').value = trainNames[trainKey(current)] || ''; $('trainName').placeholder = originalName(current); $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').inert = false; $('sheetDone').focus({ preventScroll:true }); }
 function closeSheet(){
   if (!$('sheet').classList.contains('open')) return;
   $('sheet').classList.remove('open'); $('scrim').classList.remove('open');
@@ -463,10 +471,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if (!hasBt){
   const w = $('noBt'); w.classList.remove('hidden');
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  w.innerHTML = ios
+  w.innerHTML = tr(ios
     ? 'Safari can’t connect to Bluetooth trains. Open this page in <b>Bluefy</b>, a free browser from the App Store. The demo works here.'
     : !isSecureContext ? 'Bluetooth only works on a secure page. Open this site with <b>https://</b> at the start of the address.'
-    : 'This browser can’t connect to Bluetooth trains. Open this page in <b>Chrome</b> or <b>Edge</b>. The demo works here.';
+    : 'This browser can’t connect to Bluetooth trains. Open this page in <b>Chrome</b> or <b>Edge</b>. The demo works here.');
   $('connectBtn').classList.add('hidden');
   track('no_bluetooth');
 }
@@ -475,5 +483,5 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
   select(current);
 });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(()=>{});
 autoConnect();

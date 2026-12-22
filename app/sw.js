@@ -1,6 +1,6 @@
 /* Network first, so updates show up straight away; the cache is only for offline use. */
-const C = 'throttle-v23';
-const FILES = ['./', 'app.css', 'app.js', 'sounds.js', 'preview.webp', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png',
+const C = 'throttle-v24';
+const FILES = ['./', 'fr/', 'fr/strings.js', 'fr/preview.webp', 'app.css', 'app.js', 'sounds.js', 'preview.webp', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png',
   ...['crossing-bell', 'diesel-horn', 'steam-whistle', 'steam-locomotive', 'air-brakes', 'couplers', 'conductor', 'sleigh-bells'].map(n => `sounds/${n}.wav`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(
@@ -12,5 +12,5 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(r).then(res => {
     if (res.status === 200 && !res.redirected){ const copy = res.clone(); e.waitUntil(caches.open(C).then(c => c.put(r, copy))); }
     return res;
-  }).catch(async () => await caches.match(r, { ignoreSearch:true }) || (r.mode === 'navigate' && await caches.match('./')) || Response.error()));
+  }).catch(async () => await caches.match(r, { ignoreSearch:true }) || (r.mode === 'navigate' && await caches.match(url.pathname.startsWith('/fr') ? '/fr/' : '/')) || Response.error()));
 });

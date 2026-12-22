@@ -17,6 +17,14 @@ Open http://localhost:8000 in Chrome.
 
 When a file is added to or removed from `app/`, update the list in `app/sw.js` and raise its version number.
 
+## French
+
+`app/fr/` holds the French site. `app/fr/index.html` is made from `app/index.html`, so after changing that page run:
+
+    node tools/make-french.mjs
+
+It stops if a phrase needs a new translation. Text shown by the scripts is translated in `app/fr/strings.js`. The French About and help pages are edited by hand.
+
 ## Analytics
 
 Home-made and anonymous. `app/app.js` sends events such as "demo started" to `functions/api/event.js`, which adds one to a daily total in a D1 database. There are no cookies, IDs or stored IP addresses. `/stats` shows the totals to anyone with the `STATS_KEY` secret.

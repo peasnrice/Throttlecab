@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<!-- Made from ../index.html by tools/make-french.mjs. Change those, not this file. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111110">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Throttle : télécommande Bluetooth pour trains LionChief, dans le navigateur</title>
+<meta name="description" content="Télécommande web gratuite pour les trains Bluetooth LionChief de Lionel. Vitesse, klaxon, cloche, fumée, attelages et vos propres sons. Rien à installer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://throttlecab.com/fr/">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:image" content="https://throttlecab.com/fr/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://throttlecab.com/fr/">
+<link rel="alternate" hreflang="en" href="https://throttlecab.com/">
+<link rel="alternate" hreflang="fr" href="https://throttlecab.com/fr/">
+<link rel="alternate" hreflang="x-default" href="https://throttlecab.com/">
+<meta property="og:title" content="Throttle : télécommande Bluetooth pour trains LionChief, dans le navigateur">
+<meta property="og:description" content="Télécommande web gratuite pour les trains Bluetooth LionChief de Lionel. Vitesse, klaxon, cloche, fumée, attelages et vos propres sons. Rien à installer.">
+<meta property="og:site_name" content="Throttle">
+<meta property="og:image:alt" content="L’écran de conduite de Throttle, avec un cadran de vitesse, un klaxon et une manette verticale">
+<link rel="manifest" href="/fr/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/app.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Throttle",
+ "alternateName": "Throttle Cab",
+ "url": "https://throttlecab.com/fr/",
+ "inLanguage": "fr",
+ "description": "Télécommande web gratuite pour les trains Bluetooth LionChief de Lionel. Vitesse, klaxon, cloche, fumée, attelages et vos propres sons. Rien à installer.",
+ "image": "https://throttlecab.com/fr/share.png",
+ "applicationCategory": "UtilitiesApplication",
+ "operatingSystem": "macOS, Windows, Linux, ChromeOS, Android",
+ "browserRequirements": "Nécessite le Bluetooth web : Chrome ou Edge",
+ "isAccessibleForFree": true,
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "featureList": [
+  "Vitesse et direction",
+  "Klaxon et cloche",
+  "Fumée",
+  "Attelages avant et arrière",
+  "Sons et enregistrements vocaux dans le haut-parleur du train",
+  "Nom, boutons et volume mémorisés pour chaque train",
+  "Reconnexion automatique dans Chrome"
+ ],
+ "license": "https://opensource.org/license/mit",
+ "sameAs": "https://github.com/peasnrice/throttle"
+}
+</script>
+</head>
+<body class="home" data-view="drive">
+<div class="app">
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="13" rx="3"/><path d="M4 10h16M8 20l-2 2M16 20l2 2"/><circle cx="8.5" cy="13" r=".8"/><circle cx="15.5" cy="13" r=".8"/><path d="M9 16v4M15 16v4"/></svg>Throttle</div>
+    <div class="engines" id="engines"></div>
+    <a class="lang" href="/" hreflang="en" lang="en">English</a>
+    <button class="icon-btn" id="addBtn" aria-label="Connecter une autre locomotive" title="Connecter une autre locomotive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </header>
+
+  <nav class="tabs hidden" id="tabs">
+    <button class="on" data-view="drive">Conduite</button>
+    <button data-view="sounds">Sons</button>
+  </nav>
+
+  <!-- Empty state -->
+  <section class="empty" id="empty">
+    <div>
+      <h1>Conduisez votre train LionChief dans votre navigateur</h1>
+      <div class="warn hidden" id="noBt"></div>
+      <div class="actions">
+        <button class="primary" id="connectBtn">Connecter la locomotive</button>
+        <button class="ghost" id="demoBtn">Essayer la démo</button>
+      </div>
+      <p class="waiting" id="waiting" role="status"></p>
+      <p class="more"><a href="/fr/faq">Aide et problèmes connus</a></p>
+    </div>
+    <img class="shot" src="/fr/preview.webp" width="780" height="1520" alt="L’écran de conduite de Throttle : cadran de vitesse, direction, klaxon, cloche, fumée, attelages et manette verticale">
+  </section>
+
+  <main class="work hidden" id="work">
+  <!-- Cab -->
+  <section class="cab" id="cab" aria-label="Conduite">
+    <div class="left">
+      <div class="gauge">
+        <div class="name" id="engName">Locomotive</div>
+        <div class="label" id="engClass"></div>
+        <div class="dial">
+          <svg viewBox="0 0 200 112" aria-hidden="true">
+            <path d="M7 105 A93 93 0 0 1 193 105" fill="none" stroke="var(--line2)" stroke-width="5" pathLength="311" stroke-dasharray="1 9"/>
+            <path d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="var(--panel2)" stroke-width="13"/>
+            <path id="arc" d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="var(--accent)" stroke-width="13" pathLength="100" stroke-dasharray="0 101"/>
+          </svg>
+          <div class="readout"><b id="spd">0</b><span id="spdLbl">Arrêté</span></div>
+        </div>
+      </div>
+
+      <div class="dir" id="dir">
+        <div class="pill"></div>
+        <button class="on" data-dir="1">Avant</button>
+        <button data-dir="2">Arrière</button>
+      </div>
+
+      <div class="fx" id="fx">
+        <button class="horn" id="horn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h3l7 5V5L6 10H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+          Maintenir : klaxon
+        </button>
+        <button id="bell"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Cloche</button>
+        <button id="smoke"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a3 3 0 0 1 0-6 4 4 0 0 1 7.5-2A3.5 3.5 0 1 1 17 18H7z"/></svg><span id="smokeLbl">Fumée</span></button>
+        <button id="volBtn"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>Réglages</button>
+        <button id="front"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4M14 12H4M7 9l-3 3 3 3"/></svg>Attelage avant</button>
+        <button id="rear"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4M10 12h10M17 9l3 3-3 3"/></svg>Attelage arrière</button>
+        <button id="jingle"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span id="jingleLbl">Vive le vent</span></button>
+      </div>
+    </div>
+
+    <div class="throttle" id="throttle" role="slider" tabindex="0" aria-label="Manette de vitesse" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="31" aria-valuenow="0">
+      <div class="fill" id="fill"></div>
+      <div class="ticks" id="ticks"></div>
+      <div class="knob" id="knob"></div>
+    </div>
+  </section>
+
+  <!-- Sound board -->
+  <section class="board" id="board" aria-label="Sons">
+    <button class="talk" id="talk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <i class="lvl" id="lvl"></i><span><b id="talkLbl">Toucher pour enregistrer</b></span>
+    </button>
+    <label class="mic">Micro <select id="micSel"><option value="">Par défaut</option></select></label>
+    <div class="grid" id="grid"></div>
+    <input type="file" id="file" accept="audio/*" multiple hidden>
+  </section>
+  </main>
+
+  <button class="stop hidden" id="stop">ARRÊT</button>
+
+  <footer>
+    <p>Throttle est un projet amateur indépendant. Il n’est ni créé, ni approuvé, ni soutenu par Lionel. Lionel et LionChief sont des marques de commerce de leur propriétaire.</p>
+    <p><a href="/fr/about">À propos de Throttle</a> · <a href="/sounds/CREDITS.txt">Crédits des sons</a></p>
+  </footer>
+</div>
+
+<!-- Sound sheet -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" inert>
+  <div class="sheet-head"><div><h2 id="sheetTitle">Réglages de la locomotive</h2><p id="sheetEngine"></p></div><button id="sheetDone">Terminé</button></div>
+  <div class="row"><label class="top" for="trainName">Nom du train</label>
+    <input type="text" id="trainName" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></div>
+  <div class="row"><div class="top">Volume général <b id="v_master_o">5</b></div><input type="range" id="v_master" aria-label="Volume général" min="0" max="7" value="5"></div>
+  <div class="row"><div class="top">Klaxon <b id="v_horn_o">10</b></div><input type="range" id="v_horn" aria-label="Volume du klaxon" min="0" max="14" value="10">
+    <div class="pitch" data-for="horn"></div></div>
+  <div class="row"><div class="top">Cloche <b id="v_bell_o">10</b></div><input type="range" id="v_bell" aria-label="Volume de la cloche" min="0" max="14" value="10">
+    <div class="pitch" data-for="bell"></div></div>
+  <div class="row"><div class="top">Annonces <b id="v_voice_o">10</b></div><input type="range" id="v_voice" aria-label="Volume des annonces" min="0" max="14" value="10"></div>
+  <div class="row"><div class="top">Sons de la locomotive <b id="v_engine_o">10</b></div><input type="range" id="v_engine" aria-label="Volume des sons de la locomotive" min="0" max="14" value="10"></div>
+  <fieldset class="controls"><legend>Boutons à afficher</legend>
+    <div id="controls"></div>
+  </fieldset>
+  <button class="danger" id="disconnectBtn">Déconnecter cette locomotive</button>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/fr/strings.js"></script>
+<script src="/app.js"></script>
+<script src="/sounds.js"></script>
+</body>
+</html>

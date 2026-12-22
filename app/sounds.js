@@ -46,7 +46,7 @@ async function openStream(eng){
   while (session) await sleep(20);
   const s = session = { eng, stop:false, enc:new Encoder(), seq:0, withResp:false, next:0 };
   if (!eng.demo){
-    if (!eng.audio) throw new Error('This engine has no speaker channel');
+    if (!eng.audio) throw new Error(tr('This engine has no speaker channel'));
     // The engine's amp pops as it switches on: hold master volume at 0 until audio is flowing
     eng.audioBusy = true;
     try{
@@ -79,7 +79,7 @@ async function sendPacket(s, bytes){
       const i = SIZES.indexOf(s.eng.chunk || CHUNK);
       if (!s.withResp && i < SIZES.length - 1){
         s.eng.chunk = SIZES[i + 1];
-        toast('Using ' + s.eng.chunk + '-byte audio packets for this Bluetooth link');
+        toast(tr('Using {size}-byte audio packets for this Bluetooth link', { size:s.eng.chunk }));
         return false;                        // caller resends the same audio, smaller
       }
       if (s.withResp) throw e;
@@ -186,14 +186,14 @@ const ICON = {
 };
 const BUILTIN = [   // recordings are CC0 (public domain); see sounds/CREDITS.txt
   { id:'crew',      name:'Crew talk', icon:'radio', engine:true },
-  { id:'crossing',  name:'Crossing bell', icon:'bell',    file:'sounds/crossing-bell.wav' },
-  { id:'horn',      name:'Diesel horn', icon:'horn', file:'sounds/diesel-horn.wav' },
-  { id:'whistle',   name:'Steam whistle', icon:'whistle', file:'sounds/steam-whistle.wav' },
-  { id:'chuff',     name:'Steam engine', icon:'steam', file:'sounds/steam-locomotive.wav' },
-  { id:'brakes',    name:'Air brakes',    icon:'brake',   file:'sounds/air-brakes.wav' },
-  { id:'clank',     name:'Couplers',      icon:'clank',   file:'sounds/couplers.wav' },
-  { id:'conductor', name:'Conductor whistle', icon:'people', file:'sounds/conductor.wav' },
-  { id:'sleigh',    name:'Sleigh bells',  icon:'star',    file:'sounds/sleigh-bells.wav' },
+  { id:'crossing',  name:'Crossing bell', icon:'bell',    file:'/sounds/crossing-bell.wav' },
+  { id:'horn',      name:'Diesel horn', icon:'horn', file:'/sounds/diesel-horn.wav' },
+  { id:'whistle',   name:'Steam whistle', icon:'whistle', file:'/sounds/steam-whistle.wav' },
+  { id:'chuff',     name:'Steam engine', icon:'steam', file:'/sounds/steam-locomotive.wav' },
+  { id:'brakes',    name:'Air brakes',    icon:'brake',   file:'/sounds/air-brakes.wav' },
+  { id:'clank',     name:'Couplers',      icon:'clank',   file:'/sounds/couplers.wav' },
+  { id:'conductor', name:'Conductor whistle', icon:'people', file:'/sounds/conductor.wav' },
+  { id:'sleigh',    name:'Sleigh bells',  icon:'star',    file:'/sounds/sleigh-bells.wav' },
 ];
 const cache = {};
 let custom = [], playing = null;   // playing: { id, cancel }
@@ -203,32 +203,32 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const svg = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 
 function draw(){
-  const items = [...BUILTIN, ...custom.map(c => ({ id:c.id, name:c.name, icon:c.rec ? 'mic' : 'wave', custom:true }))];
+  const items = [...BUILTIN.map(b => ({ ...b, name:tr(b.name) })), ...custom.map(c => ({ id:c.id, name:c.name, icon:c.rec ? 'mic' : 'wave', custom:true }))];
   grid.innerHTML = items.map(it => `
     <div class="cell"><button class="tile${playing && playing.id === it.id ? ' on' : ''}" data-id="${esc(it.id)}">
       ${svg(it.icon)}<span>${esc(it.name)}</span>
       <i class="bar"></i>
-    </button>${it.custom ? `<button class="x" data-del="${esc(it.id)}" aria-label="Delete ${esc(it.name)}">×</button>` : ''}</div>`).join('') +
-    `<button class="tile add" id="addSound">${svg('plus')}<span>Add sound</span></button>`;
+    </button>${it.custom ? `<button class="x" data-del="${esc(it.id)}" aria-label="${esc(tr('Delete {name}', { name:it.name }))}">×</button>` : ''}</div>`).join('') +
+    `<button class="tile add" id="addSound">${svg('plus')}<span>${esc(tr('Add sound'))}</span></button>`;
 }
 
 grid.addEventListener('click', async ev => {
   const del = ev.target.closest('[data-del]');
-  if (del){ ev.stopPropagation(); const id = del.dataset.del; if (!confirm('Delete “' + (custom.find(c => c.id === id)?.name || 'this sound') + '”?')) return; custom = custom.filter(c => c.id !== id); dbDel(id); draw(); return; }
+  if (del){ ev.stopPropagation(); const id = del.dataset.del; if (!confirm(tr('Delete “{name}”?', { name:custom.find(c => c.id === id)?.name || tr('this sound') }))) return; custom = custom.filter(c => c.id !== id); dbDel(id); draw(); return; }
   if (ev.target.closest('#addSound')){ document.getElementById('file').click(); return; }
   const tile = ev.target.closest('.tile'); if (!tile || !current) return;
   const id = tile.dataset.id;
   if (playing && playing.id === id){ stopPlaying(); return; }
   const it = BUILTIN.find(b => b.id === id);
   if (it && it.engine){                      // built-in engine announcement
-    current.send(frame(CMD.talk, 0, 1)); buzz(15); toast('Crew talk'); track('sound', 'crew');
+    current.send(frame(CMD.talk, 0, 1)); buzz(15); toast(tr('Crew talk')); track('sound', 'crew');
     return;
   }
   let pcm;
   try{
     pcm = it ? (cache[id] = cache[id] || await decodeFile(await fetch(it.file)))
              : custom.find(c => c.id === id)?.pcm;
-  }catch(e){ toast('Couldn’t load ' + it.name); return; }
+  }catch(e){ toast(tr('Couldn’t load {name}', { name:tr(it.name) })); return; }
   if (!pcm) return;
   stopPlaying();
   const token = playing = { id, stop:false };
@@ -237,7 +237,7 @@ grid.addEventListener('click', async ev => {
   const bar = () => grid.querySelector(`[data-id="${CSS.escape(id)}"] .bar`);
   try{
     await playClip(current, pcm, p => { if (playing === token){ const b = bar(); if (b) b.style.width = (p*100) + '%'; } });
-  }catch(e){ toast(e.message || 'Couldn’t play sound'); }
+  }catch(e){ toast(errorText(e, 'Couldn’t play sound')); }
   if (playing === token){ playing = null; draw(); }
 });
 
@@ -246,12 +246,12 @@ function stopPlaying(){ if (session) session.stop = true; playing = null; draw()
 document.getElementById('file').addEventListener('change', async ev => {
   for (const file of ev.target.files){
     try{
-      toast('Converting ' + file.name + '…');
+      toast(tr('Converting {name}…', { name:file.name }));
       const pcm = await decodeFile(file);
       const item = { id:'u' + Date.now() + Math.random().toString(36).slice(2, 6), name:file.name.replace(/\.[^.]+$/, '').slice(0, 28), pcm };
       custom.push(item); dbPut(item); draw(); track('add_sound');
-      toast('Added ' + item.name);
-    }catch(e){ toast('Couldn’t read ' + file.name); }
+      toast(tr('Added {name}', { name:item.name }));
+    }catch(e){ toast(tr('Couldn’t read {name}', { name:file.name })); }
   }
   ev.target.value = '';
 });
@@ -271,12 +271,12 @@ function talkUp(){                          // releasing after a hold also stops
 }
 async function talkStart(){
   if (!current || live) return;
-  if (!navigator.mediaDevices?.getUserMedia){ toast('Microphone isn’t available here'); return; }
+  if (!navigator.mediaDevices?.getUserMedia){ toast(tr('Microphone isn’t available here')); return; }
   stopPlaying();
   // Create the audio context inside the tap, so Chrome lets it run
   const ctx = new AudioContext(); ctx.resume().catch(()=>{});
   live = { buf:[], rec:[], held:true, ctx };
-  talk.classList.add('live'); document.getElementById('talkLbl').textContent = 'Recording… tap to stop and play'; buzz(20);
+  talk.classList.add('live'); document.getElementById('talkLbl').textContent = tr('Recording… tap to stop and play'); buzz(20);
   try{
     const dev = await pickMic();
     const stream = await navigator.mediaDevices.getUserMedia({ audio:{ deviceId: dev ? { exact:dev } : undefined, echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
@@ -308,22 +308,22 @@ async function talkStart(){
     src.connect(comp); comp.connect(boost); boost.connect(proc); proc.connect(ctx.destination);
     live.nodes = [src, comp, boost, proc];
     while (live && live.held) await sleep(50);
-  }catch(e){ toast(e.name === 'NotAllowedError' ? 'Microphone permission was denied' : (e.message || 'Couldn’t start the microphone')); }
+  }catch(e){ toast(e.name === 'NotAllowedError' ? tr('Microphone permission was denied') : errorText(e, 'Couldn’t start the microphone')); }
   cleanupLive();
 }
 function talkEnd(){ if (!live) return; live.held = false; }
 function cleanupLive(){
   if (live && live.stream){
     if ((live.peak || 0) < .03){
-      const name = live.stream.getAudioTracks()[0]?.label || 'this mic';
-      toast('No sound from “' + name + '”. Pick another microphone below.', 5000);
+      const name = live.stream.getAudioTracks()[0]?.label || tr('this mic');
+      toast(tr('No sound from “{name}”. Pick another microphone below.', { name }), 5000);
     }
     else saveRecording(live.rec);
   }
   const meter = document.getElementById('lvl'); if (meter) meter.style.width = '0';
   if (live){ try{ live.nodes?.forEach(n => n.disconnect()); live.stream?.getTracks().forEach(t => t.stop()); live.ctx?.close(); }catch(_){} }
   live = null;
-  talk.classList.remove('live'); document.getElementById('talkLbl').textContent = 'Tap to record';
+  talk.classList.remove('live'); document.getElementById('talkLbl').textContent = tr('Tap to record');
 }
 talk.addEventListener('pointerdown', talkDown);
 talk.addEventListener('pointerup', talkUp);
@@ -349,9 +349,9 @@ async function fillMics(activeId){
   const list = await mics();
   if (!list.some(d => d.label)) return;
   const cur = savedMic() || activeId || '';
-  micSel.innerHTML = list.map(d => `<option value="${esc(d.deviceId)}"${d.deviceId === cur ? ' selected' : ''}>${esc(d.label || 'Microphone')}${VIRTUAL.test(d.label) ? ' (virtual)' : ''}</option>`).join('');
+  micSel.innerHTML = list.map(d => `<option value="${esc(d.deviceId)}"${d.deviceId === cur ? ' selected' : ''}>${esc(d.label || tr('Microphone'))}${VIRTUAL.test(d.label) ? ' ' + tr('(virtual)') : ''}</option>`).join('');
 }
-micSel.addEventListener('change', () => { try{ localStorage.setItem('throttle-mic', micSel.value); }catch(_){} toast('Using ' + micSel.selectedOptions[0].textContent); });
+micSel.addEventListener('change', () => { try{ localStorage.setItem('throttle-mic', micSel.value); }catch(_){} toast(tr('Using {name}', { name:micSel.selectedOptions[0].textContent })); });
 micSel.addEventListener('focus', () => fillMics());
 navigator.mediaDevices?.addEventListener?.('devicechange', () => fillMics());
 fillMics();
@@ -365,10 +365,10 @@ function saveRecording(chunks){
   let pk = 1; for (const v of pcm) pk = Math.max(pk, Math.abs(v));
   const g = Math.min(8, LEVEL * 32767 / pk); for (let i = 0; i < pcm.length; i++) pcm[i] = pcm[i] * g;
   const n = custom.filter(c => c.rec).length + 1;
-  const time = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
-  const item = { id:'u' + Date.now() + Math.random().toString(36).slice(2, 6), name:'Recording ' + n + ' · ' + time, pcm, rec:true };
+  const time = new Date().toLocaleTimeString(document.documentElement.lang === 'fr' ? 'fr-CA' : [], { hour:'numeric', minute:'2-digit' });
+  const item = { id:'u' + Date.now() + Math.random().toString(36).slice(2, 6), name:tr('Recording {n}', { n }) + ' · ' + time, pcm, rec:true };
   custom.push(item); dbPut(item); draw(); track('record');
-  toast('Saved ' + item.name + ' — playing');
+  toast(tr('Saved {name} — playing', { name:item.name }));
   grid.querySelector(`[data-id="${item.id}"]`)?.click();     // play it on the train now that it's done
 }
 
