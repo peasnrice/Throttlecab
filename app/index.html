@@ -81,7 +81,7 @@
         <button data-dir="2">Reverse</button>
       </div>
 
-      <div class="fx">
+      <div class="fx" id="fx">
         <button class="horn" id="horn">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h3l7 5V5L6 10H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
           Hold for horn
@@ -126,7 +126,7 @@
 <!-- Sound sheet -->
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" inert>
-  <div class="sheet-head"><h2 id="sheetTitle">Engine settings</h2><button id="sheetDone">Done</button></div>
+  <div class="sheet-head"><div><h2 id="sheetTitle">Engine settings</h2><p id="sheetEngine"></p></div><button id="sheetDone">Done</button></div>
   <div class="row"><div class="top">Master volume <b id="v_master_o">5</b></div><input type="range" id="v_master" aria-label="Master volume" min="0" max="7" value="5"></div>
   <div class="row"><div class="top">Horn <b id="v_horn_o">10</b></div><input type="range" id="v_horn" aria-label="Horn volume" min="0" max="14" value="10">
     <div class="pitch" data-for="horn"></div></div>
@@ -134,6 +134,10 @@
     <div class="pitch" data-for="bell"></div></div>
   <div class="row"><div class="top">Announcements <b id="v_voice_o">10</b></div><input type="range" id="v_voice" aria-label="Announcement volume" min="0" max="14" value="10"></div>
   <div class="row"><div class="top">Engine sounds <b id="v_engine_o">10</b></div><input type="range" id="v_engine" aria-label="Engine sound volume" min="0" max="14" value="10"></div>
+  <fieldset class="controls"><legend>Buttons to show</legend>
+    <p>Saved for this train on this device.</p>
+    <div id="controls"></div>
+  </fieldset>
   <button class="danger" id="disconnectBtn">Disconnect this engine</button>
 </div>
 

@@ -195,13 +195,48 @@ function render(){
   const st = e.status;
   $('smokeLbl').textContent = !st ? 'Smoke' : !st.smokeUnit ? 'No smoke unit' : !st.smokeSwitch ? 'Smoke switch off' : 'Smoke';
   $('smoke').classList.toggle('off', !!st && (!st.smokeUnit || !st.smokeSwitch));
-  $('front').classList.toggle('hidden', !!st && !st.frontCoupler);
-  $('rear').classList.toggle('hidden', !!st && !st.rearCoupler);
+  renderControls(e);
   document.querySelectorAll('#dir button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.dir === e.dir));
   $('bell').setAttribute('aria-pressed', e.bell); $('smoke').setAttribute('aria-pressed', e.smoke);
   thr.setAttribute('aria-valuenow', e.speed);
   thr.setAttribute('aria-valuetext', e.speed ? `${e.speed} of ${MAX_SPEED}, ${e.dir===1?'forward':'reverse'}` : 'Stopped');
   positionKnob(pct);
+}
+
+/* ---------- Which buttons to show, remembered for each train by its Bluetooth name ---------- */
+const CONTROLS = { horn:'Horn', bell:'Bell', smoke:'Smoke', front:'Front coupler', rear:'Rear coupler', jingle:'Jingle Bells' };
+let hiddenByTrain = {};
+try{ hiddenByTrain = JSON.parse(localStorage.getItem('throttle-hidden-buttons')) || {}; }catch(_){}
+const trainKey = e => 'train:' + e.name;
+const isHidden = (e, k) => (hiddenByTrain[trainKey(e)] || []).includes(k);
+const isMissing = (e, k) => !!e.status && ((k === 'front' && !e.status.frontCoupler) || (k === 'rear' && !e.status.rearCoupler));
+
+function setHidden(e, k, hide){
+  const list = (hiddenByTrain[trainKey(e)] || []).filter(x => x !== k);
+  if (hide) list.push(k);
+  if (list.length) hiddenByTrain[trainKey(e)] = list; else delete hiddenByTrain[trainKey(e)];
+  try{ localStorage.setItem('throttle-hidden-buttons', JSON.stringify(hiddenByTrain)); }catch(_){}
+  // Never leave something running with no button to turn it off
+  if (hide && (k === 'bell' || k === 'smoke') && e[k]) $(k).click();
+  if (hide && k === 'jingle') jingling = null;
+  render();
+}
+for (const k in CONTROLS){
+  const row = document.createElement('label'), name = document.createElement('span'), box = document.createElement('input');
+  name.textContent = CONTROLS[k]; box.type = 'checkbox'; box.id = 'show_' + k; box.setAttribute('role', 'switch');
+  box.addEventListener('change', () => current && setHidden(current, k, !box.checked));
+  row.append(name, box); $('controls').append(row);
+}
+function renderControls(e){
+  for (const k in CONTROLS){
+    const missing = isMissing(e, k), box = $('show_' + k);
+    $(k).classList.toggle('hidden', missing || isHidden(e, k));
+    box.checked = !missing && !isHidden(e, k); box.disabled = missing;
+    box.previousSibling.textContent = CONTROLS[k] + (missing ? ' (not on this engine)' : '');
+  }
+  // Fill each row, whatever number of buttons is left (Settings always stays)
+  const small = [...$('fx').children].filter(b => b.id !== 'horn' && !b.classList.contains('hidden')), n = small.length;
+  small.forEach((b, i) => b.style.gridColumn = 'span ' + (n === 1 ? 6 : n === 2 || n === 4 || (n === 5 && i > 2) ? 3 : 2));
 }
 
 /* throttle */
@@ -331,7 +366,7 @@ function syncSheet(){
   document.querySelectorAll('.pitch').forEach(p =>
     p.querySelectorAll('button').forEach(b => { const on = +b.dataset.i === e.pitch[p.dataset.for]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }));
 }
-function openSheet(){ syncSheet(); $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').inert = false; $('sheetDone').focus({ preventScroll:true }); }
+function openSheet(){ syncSheet(); $('sheetEngine').textContent = current.name; $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').inert = false; $('sheetDone').focus({ preventScroll:true }); }
 function closeSheet(){
   if (!$('sheet').classList.contains('open')) return;
   $('sheet').classList.remove('open'); $('scrim').classList.remove('open');
