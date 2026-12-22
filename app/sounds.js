@@ -39,14 +39,34 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const toInt16 = f => { const o = new Int16Array(f.length + (f.length & 1)); for (let i = 0; i < f.length; i++) o[i] = Math.max(-1, Math.min(1, f[i])) * 32767; return o; };
 
 /* ---------- Streaming to the engine ---------- */
-let session = null;        // { eng, stop:boolean, enc, seq, withResp, next }
+let session = null;        // { eng, stop, enc, seq, withResp, next, size, took, slowest, ended }
 
+/* Packet sizes, largest first. iPhones usually carry at most 182 bytes per write, and the engine
+   can drop the link when a bigger one is split up, so they start at 180 + the sequence byte.
+   19 + 1 fits every Bluetooth link. */
+const SIZES = [240, 180, 120, 80, 40, 19];
+const dropped = new Map();                        // engine name -> size to use after a drop mid-sound, until the page is reloaded
+const firstSize = eng => dropped.get(eng.name) || (IOS || writeType(eng.audio) !== 'fast' ? 180 : CHUNK);
+const describe = s => `packet ${s.seq}, ${s.size} bytes, ${s.withResp ? 'acknowledged' : writeType(s.eng.audio)}, last write ${Math.round(s.took)} ms, slowest ${Math.round(s.slowest)} ms`;
+
+// The link went while a sound was playing: use smaller packets next time. The failed write and the
+// disconnect event can arrive in either order, so both report here.
+function noteDrop(s){
+  if (s.ended) return;
+  s.ended = true;
+  const next = SIZES[Math.min(SIZES.indexOf(s.eng.chunk) + 1, SIZES.length - 1)];
+  dropped.set(s.eng.name, next);
+  log(`dropped during audio: ${describe(s)}. Next time: ${next}`);
+}
 async function openStream(eng){
   if (session) session.stop = true;
   while (session) await sleep(20);
-  const s = session = { eng, stop:false, enc:new Encoder(), seq:0, withResp:false, next:0 };
+  const s = session = { eng, stop:false, enc:new Encoder(), seq:0, withResp:false, next:0, size:0, took:0, slowest:0 };
   if (!eng.demo){
     if (!eng.audio) throw new Error(tr('This engine has no speaker channel'));
+    eng.chunk = eng.chunk || firstSize(eng);
+    eng.lost = () => noteDrop(s);
+    log(`audio start: ${eng.chunk}-byte packets, ${writeType(eng.audio)}`);
     // The engine's amp pops as it switches on: hold master volume at 0 until audio is flowing
     eng.audioBusy = true;
     try{
@@ -60,6 +80,7 @@ async function openStream(eng){
 async function closeStream(s){
   if (!s.eng.demo){
     const e = s.eng;
+    if (e.device.gatt.connected){ s.ended = true; log(`audio end: ${describe(s)}`); } else noteDrop(s);
     await e.send(frame(CMD.audioStop)).catch(()=>{});
     e.audioBusy = false;
   }
@@ -68,13 +89,15 @@ async function closeStream(s){
 /* Packets are 240 data bytes (30 ms) where the Bluetooth link allows it. If a
    quick write is refused because the packet is too big for this link, shrink it
    rather than switching to slow acknowledged writes, which arrive late and crackle. */
-const SIZES = [240, 180, 120, 80, 40, 20];
 async function sendPacket(s, bytes){
   const pkt = new Uint8Array(bytes.length + 1);
   pkt[0] = s.seq & 255; pkt.set(bytes, 1);
   if (!s.eng.demo){
-    try{ await s.eng.send(pkt, s.eng.audio, s.withResp); }
+    const t0 = performance.now(); s.size = pkt.length;
+    const timed = () => { s.took = performance.now() - t0; s.slowest = Math.max(s.slowest, s.took); };
+    try{ await s.eng.send(pkt, s.eng.audio, s.withResp); timed(); }
     catch(e){
+      timed(); log(`write failed: ${e?.name || ''} ${e?.message || e}; ${describe(s)}`);
       if (!s.eng.device.gatt.connected) throw e;
       const i = SIZES.indexOf(s.eng.chunk || CHUNK);
       if (!s.withResp && i < SIZES.length - 1){
@@ -91,6 +114,7 @@ async function sendPacket(s, bytes){
   s.next += bytes.length * INTERVAL / CHUNK;  // same pace as Lionel's app: 31 ms per 240 bytes
   const wait = s.next - performance.now();
   if (wait > 0) await sleep(wait);
+  else if (wait < -3 * INTERVAL) s.next = performance.now();   // after a stall, carry on from here: a burst of late packets can overload the link
   return true;
 }
 
@@ -313,16 +337,17 @@ async function talkStart(){
 }
 function talkEnd(){ if (!live) return; live.held = false; }
 function cleanupLive(){
-  if (live && live.stream){
-    if ((live.peak || 0) < .03){
-      const name = live.stream.getAudioTracks()[0]?.label || tr('this mic');
+  const done = live; live = null;
+  // Let go of the microphone first, so it isn't still closing when the recording starts playing
+  if (done){ try{ done.nodes?.forEach(n => n.disconnect()); done.stream?.getTracks().forEach(t => t.stop()); done.ctx?.close().catch(()=>{}); }catch(_){} }
+  if (done && done.stream){
+    if ((done.peak || 0) < .03){
+      const name = done.stream.getAudioTracks()[0]?.label || tr('this mic');
       toast(tr('No sound from “{name}”. Pick another microphone below.', { name }), 5000);
     }
-    else saveRecording(live.rec);
+    else saveRecording(done.rec);
   }
   const meter = document.getElementById('lvl'); if (meter) meter.style.width = '0';
-  if (live){ try{ live.nodes?.forEach(n => n.disconnect()); live.stream?.getTracks().forEach(t => t.stop()); live.ctx?.close(); }catch(_){} }
-  live = null;
   talk.classList.remove('live'); document.getElementById('talkLbl').textContent = tr('Tap to record');
 }
 talk.addEventListener('pointerdown', talkDown);
@@ -369,7 +394,8 @@ function saveRecording(chunks){
   const item = { id:'u' + Date.now() + Math.random().toString(36).slice(2, 6), name:tr('Recording {n}', { n }) + ' · ' + time, pcm, rec:true };
   custom.push(item); dbPut(item); draw(); track('record');
   toast(tr('Saved {name} — playing', { name:item.name }));
-  grid.querySelector(`[data-id="${item.id}"]`)?.click();     // play it on the train now that it's done
+  // Play it on the train now that it's done. iPhones need a moment to finish closing the microphone.
+  setTimeout(() => { if (!live && !playing) grid.querySelector(`[data-id="${item.id}"]`)?.click(); }, IOS ? 500 : 0);
 }
 
 /* STOP also silences the speaker */

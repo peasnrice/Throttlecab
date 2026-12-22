@@ -30,6 +30,27 @@ const VOL_TYPE = { horn:1, bell:2, voice:3, engine:4 };
 const PITCHES  = [-2,-1,0,1,2];             // pitch slider positions -> signed byte
 const ENGINE_KINDS = {'0':'Steam','1':'Diesel','2':'Electric','3':'Helper','4':'Helper','5':'Helper','6':'Helper','B':'Talking car','C':'Talking car'};
 
+/* ---------- Bluetooth log ----------
+   Phones have no console, so open the site with ?log to see this on screen. Nothing is sent anywhere. */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPads can say they are Macs
+const logLines = [], logStart = performance.now();
+let logBox = null;
+function log(text){
+  logLines.push(((performance.now() - logStart) / 1000).toFixed(2) + 's ' + text);
+  if (logLines.length > 200) logLines.shift();
+  console.info(text);
+  if (logBox){ logBox.textContent = logLines.join('\n'); logBox.scrollTop = logBox.scrollHeight; }
+}
+if (new URLSearchParams(location.search).has('log')){
+  const panel = document.createElement('div'), copy = document.createElement('button');
+  panel.className = 'btlog'; logBox = document.createElement('pre'); copy.textContent = 'Copy log';
+  copy.onclick = () => navigator.clipboard.writeText(logLines.join('\n')).then(() => toast('Log copied'), () => toast('Couldn’t copy. Take a screenshot instead.'));
+  panel.append(logBox, copy); document.body.append(panel);
+  log(navigator.userAgent);
+}
+// How a characteristic will be written to: 'fast' has no acknowledgement, 'acknowledged' waits for one
+const writeType = ch => ch.writeValueWithoutResponse && ch.properties.writeWithoutResponse ? 'fast' : 'acknowledged';
+
 window.addEventListener('unhandledrejection', e => e.preventDefault());
 function frame(cmd, ...args){
   const b = [0x00, cmd, ...args.map(v => v & 0xFF)];
@@ -55,7 +76,7 @@ class Engine {
     this.chain = this.chain.then(async () => {
       if (this.demo) return;
       if (!this.device.gatt.connected) throw new Error('disconnected');
-      if (!withResponse && ch.writeValueWithoutResponse && ch.properties.writeWithoutResponse)
+      if (!withResponse && writeType(ch) === 'fast')
         await ch.writeValueWithoutResponse(bytes);
       else await (ch.writeValueWithResponse ? ch.writeValueWithResponse(bytes) : ch.writeValue(bytes));
     }).catch(e => { err = e; console.warn(e); });
@@ -113,6 +134,8 @@ async function connectDevice(device, auto = false){
     if (!ch) throw new Error(tr('This doesn’t look like a LionChief engine'));
     const eng = new Engine(device.name || 'Engine', device, ch);
     eng.audio = audio;
+    const can = c => ['write', 'writeWithoutResponse'].filter(p => c.properties?.[p]).join('+') || 'unknown';
+    log(`connected ${eng.name}; commands ${writeType(ch)} (${can(ch)}); audio ${audio ? `${writeType(audio)} (${can(audio)})` : 'none'}`);
     device.addEventListener('gattserverdisconnected', () => onLost(eng), { once:true });
     engines.push(eng);
     if (auto && current) renderChips(); else select(eng);     // never switch away from a train being driven
@@ -182,6 +205,8 @@ function onStatus(eng, b){
 }
 
 function onLost(eng){
+  log(`link lost: ${eng.name}`);
+  eng.lost?.();                                 // sounds.js: was audio playing?
   if (!engines.includes(eng)) return;
   engines = engines.filter(e => e !== eng);
   toast(tr('{name} disconnected', { name:fullName(eng) }));
