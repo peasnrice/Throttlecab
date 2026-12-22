@@ -185,14 +185,14 @@ const ICON = {
   plus:'<path d="M12 5v14M5 12h14"/>',
 };
 const BUILTIN = [   // recordings are CC0 (public domain); see sounds/CREDITS.txt
-  { id:'crew',      name:'Crew talk',     sub:'Engine’s own voice', icon:'radio', engine:true },
+  { id:'crew',      name:'Crew talk', icon:'radio', engine:true },
   { id:'crossing',  name:'Crossing bell', icon:'bell',    file:'sounds/crossing-bell.wav' },
-  { id:'horn',      name:'Diesel horn',   sub:'Nathan K5LA', icon:'horn', file:'sounds/diesel-horn.wav' },
+  { id:'horn',      name:'Diesel horn', icon:'horn', file:'sounds/diesel-horn.wav' },
   { id:'whistle',   name:'Steam whistle', icon:'whistle', file:'sounds/steam-whistle.wav' },
-  { id:'chuff',     name:'Steam engine',  sub:'SP 2472', icon:'steam', file:'sounds/steam-locomotive.wav' },
+  { id:'chuff',     name:'Steam engine', icon:'steam', file:'sounds/steam-locomotive.wav' },
   { id:'brakes',    name:'Air brakes',    icon:'brake',   file:'sounds/air-brakes.wav' },
   { id:'clank',     name:'Couplers',      icon:'clank',   file:'sounds/couplers.wav' },
-  { id:'conductor', name:'Conductor',     sub:'Whistle', icon:'people', file:'sounds/conductor.wav' },
+  { id:'conductor', name:'Conductor whistle', icon:'people', file:'sounds/conductor.wav' },
   { id:'sleigh',    name:'Sleigh bells',  icon:'star',    file:'sounds/sleigh-bells.wav' },
 ];
 const cache = {};
@@ -203,13 +203,13 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const svg = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 
 function draw(){
-  const items = [...BUILTIN, ...custom.map(c => ({ id:c.id, name:c.name, sub:(c.pcm.length/SR).toFixed(1)+' s', icon:c.rec ? 'mic' : 'wave', custom:true }))];
+  const items = [...BUILTIN, ...custom.map(c => ({ id:c.id, name:c.name, icon:c.rec ? 'mic' : 'wave', custom:true }))];
   grid.innerHTML = items.map(it => `
     <div class="cell"><button class="tile${playing && playing.id === it.id ? ' on' : ''}" data-id="${esc(it.id)}">
-      ${svg(it.icon)}<span>${esc(it.name)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}
+      ${svg(it.icon)}<span>${esc(it.name)}</span>
       <i class="bar"></i>
     </button>${it.custom ? `<button class="x" data-del="${esc(it.id)}" aria-label="Delete ${esc(it.name)}">×</button>` : ''}</div>`).join('') +
-    `<button class="tile add" id="addSound">${svg('plus')}<span>Add sound</span><small>MP3, WAV, M4A…</small></button>`;
+    `<button class="tile add" id="addSound">${svg('plus')}<span>Add sound</span></button>`;
 }
 
 grid.addEventListener('click', async ev => {

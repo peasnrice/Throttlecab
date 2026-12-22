@@ -5,7 +5,7 @@ const store = { get: () => { try{ return localStorage.getItem('throttle-stats-ke
 const num = n => n.toLocaleString();
 const nice = day => new Date(day + 'T00:00Z').toLocaleDateString([], { month:'short', day:'numeric', timeZone:'UTC' });
 const SOUND = { crew:'Crew talk', crossing:'Crossing bell', horn:'Diesel horn', whistle:'Steam whistle', chuff:'Steam engine',
-                brakes:'Air brakes', clank:'Couplers', conductor:'Conductor', sleigh:'Sleigh bells', own:'Their own sounds' };
+                brakes:'Air brakes', clank:'Couplers', conductor:'Conductor whistle', sleigh:'Sleigh bells', own:'Their own sounds' };
 let regions; try{ regions = new Intl.DisplayNames(undefined, { type:'region' }); }catch(_){}
 const country = c => { try{ return /^[A-Z]{2}$/.test(c) ? regions.of(c) : c; }catch(_){ return c; } };
 const LISTS = [['referrer', 'Came from'], ['country', 'Countries', country], ['device', 'Devices'], ['browser', 'Browsers'],

@@ -42,19 +42,12 @@
   <section class="empty" id="empty">
     <div>
       <h1>Drive your LionChief train from your browser</h1>
-      <p class="lede">Run the throttle, blow the horn, and play your own recordings through the engine’s speaker. Nothing to install, no account.</p>
       <div class="warn hidden" id="noBt"></div>
       <div class="actions">
         <button class="primary" id="connectBtn">Connect engine</button>
         <button class="ghost" id="demoBtn">Try the demo</button>
       </div>
-      <dl class="needs">
-        <div><dt>Train</dt><dd>A LionChief engine with Bluetooth, powered up on the track</dd></div>
-        <div><dt>Computer</dt><dd>Chrome or Edge</dd></div>
-        <div><dt>Android</dt><dd>Chrome</dd></div>
-        <div><dt>iPhone, iPad</dt><dd>The Bluefy browser, because Safari can’t use Bluetooth</dd></div>
-      </dl>
-      <p class="more"><a href="/faq">FAQ and known issues</a></p>
+      <p class="more"><a href="/faq">Known issues</a></p>
     </div>
     <img class="shot" src="preview.webp" width="780" height="1520" alt="Throttle’s driving screen, with a speed dial, direction switch, horn, bell, smoke and coupler buttons, and a vertical throttle">
   </section>
@@ -107,11 +100,10 @@
   <section class="board" id="board" aria-label="Sounds">
     <button class="talk" id="talk">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-      <i class="lvl" id="lvl"></i><span><b id="talkLbl">Tap to record</b><small>Tap again when you’re done, and it plays through the train’s speaker.</small></span>
+      <i class="lvl" id="lvl"></i><span><b id="talkLbl">Tap to record</b></span>
     </button>
     <label class="mic">Microphone <select id="micSel"><option value="">Default</option></select></label>
     <div class="grid" id="grid"></div>
-    <p class="note" id="boardNote">Sounds play through the engine’s speaker. Tap a playing sound to stop it.</p>
     <input type="file" id="file" accept="audio/*" multiple hidden>
   </section>
   </main>
@@ -119,7 +111,6 @@
   <button class="stop hidden" id="stop">STOP</button>
 
   <footer>
-    <p>Your recordings are never uploaded. No cookies, just anonymous visit counts. <a href="/faq#privacy">Details</a></p>
     <p>Throttle is an independent hobby project. It is not made, endorsed or supported by Lionel. Lionel and LionChief are trademarks of their owner. <a href="sounds/CREDITS.txt">Sound credits</a></p>
   </footer>
 </div>
@@ -138,7 +129,6 @@
   <div class="row"><div class="top">Announcements <b id="v_voice_o">10</b></div><input type="range" id="v_voice" aria-label="Announcement volume" min="0" max="14" value="10"></div>
   <div class="row"><div class="top">Engine sounds <b id="v_engine_o">10</b></div><input type="range" id="v_engine" aria-label="Engine sound volume" min="0" max="14" value="10"></div>
   <fieldset class="controls"><legend>Buttons to show</legend>
-    <p>Saved for this train on this device.</p>
     <div id="controls"></div>
   </fieldset>
   <button class="danger" id="disconnectBtn">Disconnect this engine</button>
