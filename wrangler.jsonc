@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "throttle",
+  "pages_build_output_dir": "app",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "throttle-stats", "database_id": "c07ad53b-0627-4521-ac52-ffe7c76dd3d1", "migrations_dir": "migrations" }
+  ]
+}

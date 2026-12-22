@@ -4,7 +4,7 @@ Credited here anyway, with thanks.
 
 crossing-bell.wav  "Railway Crossing Warning Bell / Signal" by mycompasstv   https://freesound.org/s/457125/
 steam-whistle.wav  "Steam Whistle.mp3" by Bidone                             https://freesound.org/s/71778/
-steam-engine.wav   "Steam engine" by SamsterBirdies                          https://freesound.org/s/558259/
+steam-locomotive.wav  "2472.wav" (Southern Pacific 2472) by MidEngine4Life   https://freesound.org/s/127966/
 air-brakes.wav     "Train Air Brake 01.wav" by totalcult                     https://freesound.org/s/388568/
 couplers.wav       "S33-10 Freight train car bumps & couples" by craigsmith  https://freesound.org/s/675302/
 conductor.wav      "Referee whistle blow, gymnasium.wav" by SpliceSound      https://freesound.org/s/218318/

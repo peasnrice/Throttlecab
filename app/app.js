@@ -1,3 +1,16 @@
+/* ---------- Anonymous counts ----------
+   Adds one to a daily total on this site's own server (functions/api/event.js).
+   No cookies, IDs or names, and it stays quiet if the browser asks not to be tracked. */
+const COUNTING = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+function track(name, detail = '', extra){
+  if (!COUNTING) return;
+  try{ navigator.sendBeacon('/api/event', JSON.stringify({ name, detail, ...extra })); }catch(_){}
+}
+{
+  let ref = ''; try{ ref = new URL(document.referrer).hostname; }catch(_){}
+  track('view', '', { ref });
+}
+
 /* ---------- LionChief BLE protocol (from the official LionChief app) ---------- */
 const WRITE_CHAR = '08590f7e-db05-467e-8757-72f6faeb13d4';
 const AUDIO_CHAR = '08590f7e-db05-467e-8757-72f6faeb15d4';   // engine speaker stream
@@ -89,17 +102,19 @@ async function connect(){
         eng.poll = setInterval(() => { if (engines.includes(eng)) eng.send(frame(CMD.status)).catch(()=>{}); else clearInterval(eng.poll); }, 3000);
       }catch(e){ console.warn('status unavailable', e); }
     }
-    toast('Connected ✓'); buzz(30);
+    toast('Connected ✓'); buzz(30); track('connect', eng.kind);
     keepAwake();
   }catch(e){
-    if (e.name !== 'NotFoundError') toast(e.message || 'Couldn’t connect');
+    if (e.name === 'NotFoundError') return;          // closed the picker
+    toast(e.message || 'Couldn’t connect');
+    track('connect_failed', ['NetworkError', 'NotSupportedError', 'SecurityError', 'InvalidStateError', 'AbortError'].includes(e.name) ? e.name : 'Error');
   }
 }
 
 function demo(){
   const eng = new Engine('LC-0-1-DEMO', null, null, true);
   eng.name = 'Demo engine';
-  engines.push(eng); select(eng); toast('Demo mode — nothing is sent');
+  engines.push(eng); select(eng); toast('Demo mode — nothing is sent'); track('demo');
 }
 
 /* Status reply (type 0x81): what the engine is actually doing, including its smoke switch */
@@ -345,6 +360,7 @@ if (!hasBt){
     : !isSecureContext ? 'Bluetooth only works on a secure page. Open this site with <b>https://</b> at the start of the address.'
     : 'This browser can’t connect to Bluetooth trains. Open this page in <b>Chrome</b> or <b>Edge</b>. The demo works here.';
   $('connectBtn').classList.add('hidden');
+  track('no_bluetooth');
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   view = b.dataset.view;

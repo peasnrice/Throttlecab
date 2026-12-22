@@ -189,7 +189,7 @@ const BUILTIN = [   // recordings are CC0 (public domain); see sounds/CREDITS.tx
   { id:'crossing',  name:'Crossing bell', icon:'bell',    file:'sounds/crossing-bell.wav' },
   { id:'horn',      name:'Diesel horn',   sub:'Nathan K5LA', icon:'horn', file:'sounds/diesel-horn.wav' },
   { id:'whistle',   name:'Steam whistle', icon:'whistle', file:'sounds/steam-whistle.wav' },
-  { id:'chuff',     name:'Steam engine',  icon:'steam',   file:'sounds/steam-engine.wav' },
+  { id:'chuff',     name:'Steam engine',  sub:'SP 2472', icon:'steam', file:'sounds/steam-locomotive.wav' },
   { id:'brakes',    name:'Air brakes',    icon:'brake',   file:'sounds/air-brakes.wav' },
   { id:'clank',     name:'Couplers',      icon:'clank',   file:'sounds/couplers.wav' },
   { id:'conductor', name:'Conductor',     sub:'Whistle', icon:'people', file:'sounds/conductor.wav' },
@@ -221,7 +221,7 @@ grid.addEventListener('click', async ev => {
   if (playing && playing.id === id){ stopPlaying(); return; }
   const it = BUILTIN.find(b => b.id === id);
   if (it && it.engine){                      // built-in engine announcement
-    current.send(frame(CMD.talk, 0, 1)); buzz(15); toast('Crew talk');
+    current.send(frame(CMD.talk, 0, 1)); buzz(15); toast('Crew talk'); track('sound', 'crew');
     return;
   }
   let pcm;
@@ -232,6 +232,7 @@ grid.addEventListener('click', async ev => {
   if (!pcm) return;
   stopPlaying();
   const token = playing = { id, stop:false };
+  track('sound', it ? id : 'own');
   draw(); buzz(10);
   const bar = () => grid.querySelector(`[data-id="${CSS.escape(id)}"] .bar`);
   try{
@@ -248,7 +249,7 @@ document.getElementById('file').addEventListener('change', async ev => {
       toast('Converting ' + file.name + '…');
       const pcm = await decodeFile(file);
       const item = { id:'u' + Date.now() + Math.random().toString(36).slice(2, 6), name:file.name.replace(/\.[^.]+$/, '').slice(0, 28), pcm };
-      custom.push(item); dbPut(item); draw();
+      custom.push(item); dbPut(item); draw(); track('add_sound');
       toast('Added ' + item.name);
     }catch(e){ toast('Couldn’t read ' + file.name); }
   }
@@ -366,7 +367,7 @@ function saveRecording(chunks){
   const n = custom.filter(c => c.rec).length + 1;
   const time = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
   const item = { id:'u' + Date.now() + Math.random().toString(36).slice(2, 6), name:'Recording ' + n + ' · ' + time, pcm, rec:true };
-  custom.push(item); dbPut(item); draw();
+  custom.push(item); dbPut(item); draw(); track('record');
   toast('Saved ' + item.name + ' — playing');
   grid.querySelector(`[data-id="${item.id}"]`)?.click();     // play it on the train now that it's done
 }
