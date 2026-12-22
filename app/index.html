@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Throttle: drive LionChief trains from your browser</title>
-<meta name="description" content="A free controller for LionChief Bluetooth trains. Speed, horn, bell, smoke, couplers and your own sounds, from your phone or laptop.">
+<title>Throttle: LionChief Bluetooth train controller for your browser</title>
+<meta name="description" content="Free web controller for Lionel LionChief Bluetooth trains. Run the throttle, horn, bell, smoke and couplers, and play your own sounds. No app to install.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://throttlecab.com/">
 <meta property="og:image" content="https://throttlecab.com/share.png">
@@ -16,12 +16,45 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://throttlecab.com/">
-<meta property="og:title" content="Throttle: drive LionChief trains from your browser">
-<meta property="og:description" content="Speed, horn, bell, smoke, couplers and your own sounds, from your phone or laptop.">
+<meta property="og:title" content="Throttle: LionChief Bluetooth train controller for your browser">
+<meta property="og:description" content="Free web controller for Lionel LionChief Bluetooth trains. Run the throttle, horn, bell, smoke and couplers, and play your own sounds. No app to install.">
+<meta property="og:site_name" content="Throttle">
+<meta property="og:image:alt" content="Throttle’s driving screen, with a speed dial, horn button and vertical throttle">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Throttle",
+ "alternateName": "Throttle Cab",
+ "url": "https://throttlecab.com/",
+ "description": "Free web controller for Lionel LionChief Bluetooth trains. Run the throttle, horn, bell, smoke and couplers, and play your own sounds. No app to install.",
+ "image": "https://throttlecab.com/share.png",
+ "applicationCategory": "UtilitiesApplication",
+ "operatingSystem": "macOS, Windows, Linux, ChromeOS, Android",
+ "browserRequirements": "Needs Web Bluetooth: Chrome or Edge",
+ "isAccessibleForFree": true,
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "featureList": [
+  "Speed and direction control",
+  "Horn and bell",
+  "Smoke on and off",
+  "Front and rear couplers",
+  "Sound board and voice recordings through the train's speaker",
+  "Names, buttons and volume saved for each train",
+  "Automatic reconnection in Chrome"
+ ],
+ "license": "https://opensource.org/license/mit",
+ "sameAs": "https://github.com/peasnrice/throttle"
+}
+</script>
 </head>
 <body class="home" data-view="drive">
 <div class="app">

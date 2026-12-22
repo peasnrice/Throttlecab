@@ -1,0 +1,41 @@
+# Throttle
+
+> Throttle (https://throttlecab.com) is a free, open-source web controller for Lionel LionChief trains with Bluetooth. It runs in the browser, with no app to install and no account.
+
+Throttle is an independent hobby project. It is not made, endorsed or supported by Lionel.
+
+## What it does
+
+- Speed, direction and an emergency stop
+- Horn, bell, smoke, and front and rear couplers, where the engine has them
+- A sound board that plays through the train's own speaker, including voice recordings and added audio files
+- Volume and pitch settings
+- A name, a choice of visible buttons and volume levels saved for each train
+- A demo that works without a train
+
+## What it needs
+
+- Train: a LionChief engine with Bluetooth
+- Mac, Windows, Linux or ChromeOS: Chrome or Edge
+- Android: Chrome
+- iPhone and iPad: Safari and Chrome cannot use Bluetooth from web pages there. Bluefy, a browser from the App Store, adds it.
+- Firefox and Safari do not support Web Bluetooth
+
+## How to connect
+
+1. Put the engine on the track and power it up.
+2. Open https://throttlecab.com in a supported browser.
+3. Choose "Connect engine" and pick the train.
+
+Chrome can also reconnect to a known train automatically, using an experimental setting. Steps: https://throttlecab.com/faq#autoconnect
+
+## Known issues
+
+- There may be a short crackle from the train when a sound starts.
+- Sounds are a little muffled, because the train's speaker takes low-resolution audio.
+
+## Links
+
+- [App](https://throttlecab.com/)
+- [Help and known issues](https://throttlecab.com/faq)
+- [Source code, MIT license](https://github.com/peasnrice/throttle)
