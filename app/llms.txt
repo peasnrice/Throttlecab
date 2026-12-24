@@ -21,6 +21,8 @@ Throttlecab is an independent hobby project. It is not made, endorsed or support
 - iPhone and iPad: Safari and Chrome cannot use Bluetooth from web pages there. Bluefy, a browser from the App Store, adds it.
 - Firefox and Safari do not support Web Bluetooth
 
+Tested so far with one train, in Chrome on a laptop and in Bluefy on an iPhone 13. Other LionChief Bluetooth engines and the other browsers above should work but have not been tried.
+
 ## How to connect
 
 1. Put the engine on the track and power it up.
