@@ -177,8 +177,10 @@ function toWav(pcm){
 }
 async function playLocal(pcm){
   actx = actx || new AudioContext();
-  const src = actx.createBufferSource();
-  src.buffer = await actx.decodeAudioData(toWav(pcm));
+  const buffer = await actx.decodeAudioData(toWav(pcm));
+  // iPhone can leave this paused after the mic closes; don't hang if it refuses to resume
+  if (actx.state !== 'running') await Promise.race([actx.resume().catch(()=>{}), sleep(500)]);
+  const src = actx.createBufferSource(); src.buffer = buffer;
   src.connect(actx.destination); src.start();
   return src;
 }
@@ -234,6 +236,7 @@ const BUILTIN = [   // recordings are CC0 (public domain); see sounds/CREDITS.tx
 ];
 const cache = {};
 let custom = [], playing = null;   // playing: { id, cancel }
+let autoplay = null;               // id of a new recording waiting for the mic to close
 
 const grid = document.getElementById('grid');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,7 +281,7 @@ grid.addEventListener('click', async ev => {
   if (playing === token){ playing = null; draw(); }
 });
 
-function stopPlaying(){ if (session) session.stop = true; playing = null; draw(); }
+function stopPlaying(){ autoplay = null; if (session) session.stop = true; playing = null; draw(); }
 
 document.getElementById('file').addEventListener('change', async ev => {
   for (const file of ev.target.files){
@@ -318,6 +321,8 @@ async function talkStart(){
     const dev = await pickMic();
     const stream = await navigator.mediaDevices.getUserMedia({ audio:{ deviceId: dev ? { exact:dev } : undefined, echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
     live.stream = stream;
+    // iPhone only lets a page start audio without a tap while the mic is on, so get playback ready now
+    actx = actx || new AudioContext(); actx.resume().catch(()=>{});
     fillMics(stream.getAudioTracks()[0]?.getSettings().deviceId);
     if (!live.held){ cleanupLive(); return; }
     await ctx.resume();
@@ -350,15 +355,15 @@ async function talkStart(){
 }
 function talkEnd(){ if (!live) return; live.held = false; }
 function cleanupLive(){
-  const done = live; live = null;
+  const done = live; let closed; live = null;
   // Let go of the microphone first, so it isn't still closing when the recording starts playing
-  if (done){ try{ done.nodes?.forEach(n => n.disconnect()); done.stream?.getTracks().forEach(t => t.stop()); done.ctx?.close().catch(()=>{}); }catch(_){} }
+  if (done){ try{ done.nodes?.forEach(n => n.disconnect()); done.stream?.getTracks().forEach(t => t.stop()); closed = done.ctx?.close().catch(()=>{}); }catch(_){} }
   if (done && done.stream){
     if ((done.peak || 0) < .03){
       const name = done.stream.getAudioTracks()[0]?.label || tr('this mic');
       toast(tr('No sound from “{name}”. Pick another microphone below.', { name }), 5000);
     }
-    else saveRecording(done.rec);
+    else saveRecording(done.rec, closed);
   }
   const meter = document.getElementById('lvl'); if (meter) meter.style.width = '0';
   talk.classList.remove('live'); document.getElementById('talkLbl').textContent = tr('Tap to record');
@@ -395,7 +400,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', () => fillMics());
 fillMics();
 
 /* Every talk session is kept as a sound on the board, so it can be replayed */
-function saveRecording(chunks){
+async function saveRecording(chunks, closed){
   const total = chunks.reduce((n, c) => n + c.length, 0);
   if (total < SR * 0.5) return;                       // ignore taps under half a second
   const pcm = new Int16Array(total + (total & 1)); let o = 0;
@@ -408,7 +413,12 @@ function saveRecording(chunks){
   custom.push(item); dbPut(item); draw(); track('record');
   toast(tr('Saved {name} — playing', { name:item.name }));
   // Play it on the train now that it's done. iPhones need a moment to finish closing the microphone.
-  setTimeout(() => { if (!live && !playing) grid.querySelector(`[data-id="${item.id}"]`)?.click(); }, IOS ? 500 : 0);
+  autoplay = item.id;
+  await Promise.race([closed, sleep(1000)]);
+  if (IOS) await sleep(500);
+  if (autoplay !== item.id || live || playing) return;       // stopped, or something else started meanwhile
+  autoplay = null;
+  grid.querySelector(`[data-id="${item.id}"]`)?.click();
 }
 
 /* STOP also silences the speaker */
